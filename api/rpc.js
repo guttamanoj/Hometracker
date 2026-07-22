@@ -33,7 +33,13 @@ export default async function handler(req, res) {
     try {
       data = JSON.parse(text);
     } catch (e) {
-      data = { success: false, error: 'Non-JSON response from Google Apps Script: ' + text };
+      // Clean HTML tags from Google error response
+      let cleanText = text.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanText.length > 200) cleanText = cleanText.substring(0, 200) + '...';
+      data = { 
+        success: false, 
+        error: 'Google Apps Script configuration error: ' + (cleanText || 'Received HTML response instead of JSON.') 
+      };
     }
     return res.status(200).json(data);
   } catch (error) {
