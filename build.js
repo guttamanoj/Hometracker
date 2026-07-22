@@ -17,11 +17,11 @@ function runBuild() {
 
     // 2. Inline CSS
     const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8');
-    html = html.replace('/* INLINE_CSS */', css);
+    html = html.replace('/* INLINE_CSS */', () => css);
 
     // 3. Inline JS
     const js = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-    html = html.replace('// INLINE_JS', js);
+    html = html.replace('// INLINE_JS', () => js);
 
     // 4. Inline all Views as HTML templates
     const viewsDir = path.join(srcDir, 'views');
@@ -36,7 +36,7 @@ function runBuild() {
       }
     });
 
-    html = html.replace('<!-- INLINE_VIEWS -->', viewsHTML);
+    html = html.replace('<!-- INLINE_VIEWS -->', () => viewsHTML);
 
     fs.writeFileSync(destFile, html, 'utf8');
     console.log('Successfully bundled project into index.html at root.');
