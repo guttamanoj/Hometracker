@@ -4341,7 +4341,8 @@ dialog::backdrop {
 
 
   <!-- Application script bundle -->
-  // src/app.js - SPA Router, State Management, and Dual-Mode RPC Connection
+  <script>
+    // src/app.js - SPA Router, State Management, and Dual-Mode RPC Connection
 
 // Global Application State
 window.GLOBAL_STATE = {
@@ -4549,7 +4550,7 @@ window.validateForm = function(formId) {
 // Currency and Date Formatter utilities
 window.formatGBP = function(val) {
   if (val === undefined || val === null || isNaN(val)) return '£0.00';
-  return '£' + parseFloat(val).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '// INLINE_JS,');
+  return '£' + parseFloat(val).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
 };
 
 window.formatDisplayDate = function(isoDateStr) {
@@ -4602,6 +4603,7 @@ function loadBootstrapData(callback) {
   }, function() { if (callback) callback(); });
 }
 
+  </script>
 
 </body>
 </html>
