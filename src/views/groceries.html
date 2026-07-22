@@ -1,0 +1,633 @@
+<!-- src/views/groceries.html - Reusable checklist and mobile shopping mode -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Grocery Checklist</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Maintain a master checklist and run mobile-friendly shopping trips.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="enterShoppingMode()">🛒 Mobile Shopping Mode</button>
+    <button class="btn btn-primary" onclick="openMasterItemModal()">+ Create Master Item</button>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Column: Master List Checklist -->
+  <div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; gap: 10px; flex-wrap:wrap;">
+        <h2 style="font-weight: 700;">Master Inventory</h2>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="groc-search" class="form-control" placeholder="Search items..." oninput="filterMasterList()" style="max-width:180px;">
+          <select id="groc-filter-cat" class="form-control" onchange="filterMasterList()" style="max-width:150px;"></select>
+        </div>
+      </div>
+      
+      <div class="table-wrapper" style="max-height: 50vh; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th width="40">Need</th>
+              <th>Item Name</th>
+              <th>Category</th>
+              <th>Exp. Price</th>
+              <th>History</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="grocery-master-body">
+            <!-- Master checklist rows injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Active Shopping List -->
+  <div>
+    <div class="card" style="border-left: 4px solid var(--color-groceries);">
+      <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center;">
+        <span>Active Trip</span>
+        <span id="trip-count-badge" class="badge badge-groceries">0 items</span>
+      </h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">
+        Items added to the current shopping run.
+      </p>
+      
+      <ul id="active-trip-list" style="list-style:none; display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+        <!-- Active trip items injected dynamically -->
+      </ul>
+      
+      <div style="border-top:1px solid var(--border-color); padding-top:15px; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; font-weight:600; margin-bottom:8px;">
+          <span>Expected Total:</span>
+          <span id="trip-expected-total">£0.00</span>
+        </div>
+      </div>
+      
+      <button class="btn btn-primary" onclick="completeShoppingTrip()" style="width:100%; justify-content:center;">
+        Checkout / Save Purchases
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Master Item Create/Edit Modal -->
+<dialog id="master-item-dialog" closedby="any" aria-labelledby="groc-modal-title">
+  <form id="master-item-form" onsubmit="saveMasterItem(event)">
+    <div class="dialog-header">
+      <h2 id="groc-modal-title" class="dialog-title">Create Grocery Item</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeMasterItemModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body" style="max-height: 60vh; overflow-y:auto;">
+      <input type="hidden" id="groc-m-id">
+      
+      <div class="form-group">
+        <label for="groc-m-name">Item Name</label>
+        <input type="text" id="groc-m-name" class="form-control" placeholder="e.g. Semi-Skimmed Milk" required>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-category">Category</label>
+          <select id="groc-m-category" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-store">Preferred Store</label>
+          <input type="text" id="groc-m-store" class="form-control" placeholder="e.g. Tesco, Sainsbury's">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-qty">Default Qty</label>
+          <input type="number" id="groc-m-qty" class="form-control" min="1" step="1" required>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-unit">Unit</label>
+          <input type="text" id="groc-m-unit" class="form-control" placeholder="e.g. pack, bottle, bag" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-price">Expected Unit Price (£)</label>
+          <input type="number" id="groc-m-price" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-type">Type</label>
+          <select id="groc-m-type" class="form-control" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-freq">Repeat Frequency</label>
+          <select id="groc-m-freq" class="form-control" required>
+            <option value="None">None</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px; margin-top:24px;">
+          <input type="checkbox" id="groc-m-essential" style="width:16px; height:16px;" checked>
+          <label for="groc-m-essential" style="margin-bottom:0; cursor:pointer;">Essential Need</label>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="groc-m-notes">Notes</label>
+        <textarea id="groc-m-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeMasterItemModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Item</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mobile Shopping Mode Fullscreen Overlay -->
+<div id="shopping-mode-overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background-color:#ffffff; z-index:999; flex-direction:column; padding:20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:15px; margin-bottom:15px;">
+    <h2 style="font-weight:700;">🛒 Shopping Run</h2>
+    <button class="btn btn-secondary" onclick="exitShoppingMode()">Back</button>
+  </div>
+  
+  <div style="display:flex; justify-content:space-between; font-size:0.95rem; margin-bottom:15px; padding: 10px 14px; background-color:#f8fafc; border-radius:8px;">
+    <div>Items: <strong id="shop-progress-text">0 / 0</strong></div>
+    <div>Spent: <strong id="shop-running-total">£0.00</strong></div>
+  </div>
+  
+  <div id="shopping-list-container" style="flex-grow:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+    <!-- Shopping checkboxes with actual price inputs -->
+  </div>
+  
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="addUnlistedItem()" style="flex:1; justify-content:center;">+ Add Unlisted Item</button>
+    <button class="btn btn-primary" onclick="checkoutShoppingTrip()" style="flex:2; justify-content:center;">Finish & Save</button>
+  </div>
+</div>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var masterList = [];
+  var activeTrip = [];
+
+  window.initGroceriesView = function() {
+    var catSelect = document.getElementById('groc-m-category');
+    var filterSelect = document.getElementById('groc-filter-cat');
+    
+    catSelect.innerHTML = '';
+    filterSelect.innerHTML = '<option value="">All Categories</option>';
+    
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Groceries') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+        
+        var optFilter = document.createElement('option');
+        optFilter.value = c.name;
+        optFilter.textContent = c.name;
+        filterSelect.appendChild(optFilter);
+      }
+    });
+    
+    loadMasterList();
+  };
+
+  function loadMasterList() {
+    window.callServer('readRecords', ['Grocery Master'], function(masterData) {
+      masterList = masterData;
+      
+      window.callServer('readRecords', ['Grocery Purchases'], function(purchasesData) {
+        // Map active trip items (Needed or Added to list status)
+        activeTrip = purchasesData.filter(function(p) {
+          return p.status === 'Needed' || p.status === 'Added to list';
+        });
+        
+        renderMasterList();
+        renderActiveTrip();
+      });
+    });
+  }
+
+  function renderMasterList() {
+    var body = document.getElementById('grocery-master-body');
+    body.innerHTML = '';
+    
+    var searchVal = document.getElementById('groc-search').value.toLowerCase();
+    var catVal = document.getElementById('groc-filter-cat').value;
+    
+    var filtered = masterList.filter(function(r) {
+      var matchesSearch = r.item_name.toLowerCase().indexOf(searchVal) !== -1;
+      var matchesCat = !catVal || r.category === catVal;
+      return matchesSearch && matchesCat;
+    });
+    
+    if (filtered.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No inventory items found.</td></tr>';
+      return;
+    }
+    
+    filtered.forEach(function(r) {
+      var tr = document.createElement('tr');
+      
+      // Check if item is already on active trip
+      var isNeeded = activeTrip.some(function(p) { return p.grocery_item_id === r.grocery_item_id; });
+      
+      var lastPurchDetails = '-';
+      if (r.last_purchased_date) {
+        lastPurchDetails = formatDisplayDate(r.last_purchased_date) + ' (' + formatGBP(r.last_actual_price) + ')';
+      }
+      
+      tr.innerHTML = `
+        <td style="text-align:center;">
+          <input type="checkbox" style="width:18px; height:18px; cursor:pointer;" ${isNeeded ? 'checked' : ''} onchange="toggleNeed('${r.grocery_item_id}', this.checked)">
+        </td>
+        <td><strong>${r.item_name}</strong> <small style="color:var(--text-muted)">${r.default_quantity}x ${r.unit}</small></td>
+        <td>${r.category}</td>
+        <td>${formatGBP(r.expected_unit_price)}</td>
+        <td style="font-size:0.8rem; color:var(--text-muted);">${lastPurchDetails}</td>
+        <td style="text-align:right;">
+          <button class="btn btn-secondary" onclick="editMasterItem('${r.grocery_item_id}')" style="padding:2px 6px; font-size:0.75rem;">Edit</button>
+        </td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  function renderActiveTrip() {
+    var list = document.getElementById('active-trip-list');
+    var badge = document.getElementById('trip-count-badge');
+    var expTotalSpan = document.getElementById('trip-expected-total');
+    
+    list.innerHTML = '';
+    badge.textContent = activeTrip.length + ' items';
+    
+    var total = 0;
+    
+    if (activeTrip.length === 0) {
+      list.innerHTML = '<li style="text-align:center; color:var(--text-muted); padding:20px;">No items on this trip yet. Check some from the master list.</li>';
+      expTotalSpan.textContent = '£0.00';
+      return;
+    }
+    
+    activeTrip.forEach(function(p) {
+      var master = masterList.find(function(m) { return m.grocery_item_id === p.grocery_item_id; });
+      var name = master ? master.item_name : p.notes || 'Unlisted Item';
+      var unit = master ? master.unit : p.unit || 'pack';
+      var qty = p.quantity || 1;
+      var price = p.expected_price || 0;
+      var itemTotal = qty * price;
+      total += itemTotal;
+      
+      var li = document.createElement('li');
+      li.style.display = 'flex';
+      li.style.justifyContent = 'space-between';
+      li.style.alignItems = 'center';
+      li.style.padding = '8px 12px';
+      li.style.backgroundColor = '#f8fafc';
+      li.style.borderRadius = '6px';
+      li.style.border = '1px solid var(--border-color)';
+      
+      li.innerHTML = `
+        <div>
+          <strong>${name}</strong>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${qty}x ${unit} @ ${formatGBP(price)}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <strong>${formatGBP(itemTotal)}</strong>
+          <button onclick="toggleNeed('${p.grocery_item_id}', false)" style="border:none; background:none; color:var(--color-bills); cursor:pointer; font-weight:bold; font-size:1.1rem; padding:0 6px;">✕</button>
+        </div>
+      `;
+      list.appendChild(li);
+    });
+    
+    expTotalSpan.textContent = formatGBP(total);
+  }
+
+  window.filterMasterList = function() {
+    renderMasterList();
+  };
+
+  window.toggleNeed = function(itemId, checked) {
+    if (checked) {
+      // Add to trip
+      var master = masterList.find(function(m) { return m.grocery_item_id === itemId; });
+      if (!master) return;
+      
+      var payload = {
+        grocery_item_id: itemId,
+        quantity: master.default_quantity,
+        unit: master.unit,
+        expected_price: master.expected_unit_price,
+        store: master.preferred_store,
+        responsibility_type: master.personal_or_shared,
+        status: 'Needed',
+        essential: master.essential
+      };
+      
+      window.callServer('createRecord', ['Grocery Purchases', payload], function() {
+        loadMasterList();
+      });
+    } else {
+      // Remove from trip (find active purchase ID and delete/softdelete)
+      var purch = activeTrip.find(function(p) { return p.grocery_item_id === itemId; });
+      if (purch) {
+        window.callServer('deleteRecord', ['Grocery Purchases', purch.purchase_id], function() {
+          loadMasterList();
+        });
+      }
+    }
+  };
+
+  window.openMasterItemModal = function() {
+    document.getElementById('master-item-form').reset();
+    document.getElementById('groc-m-id').value = '';
+    document.getElementById('master-item-dialog').showModal();
+  };
+
+  window.closeMasterItemModal = function() {
+    document.getElementById('master-item-dialog').close();
+  };
+
+  window.editMasterItem = function(id) {
+    var rec = masterList.find(function(r) { return r.grocery_item_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('groc-m-id').value = rec.grocery_item_id;
+    document.getElementById('groc-m-name').value = rec.item_name;
+    document.getElementById('groc-m-category').value = rec.category;
+    document.getElementById('groc-m-store').value = rec.preferred_store || '';
+    document.getElementById('groc-m-qty').value = rec.default_quantity;
+    document.getElementById('groc-m-unit').value = rec.unit;
+    document.getElementById('groc-m-price').value = rec.expected_unit_price;
+    document.getElementById('groc-m-type').value = rec.personal_or_shared;
+    document.getElementById('groc-m-freq').value = rec.repeat_frequency || 'None';
+    document.getElementById('groc-m-essential').checked = rec.essential === true || rec.essential === 'TRUE' || rec.essential === 1;
+    document.getElementById('groc-m-notes').value = rec.notes || '';
+    
+    document.getElementById('master-item-dialog').showModal();
+  };
+
+  window.saveMasterItem = function(e) {
+    e.preventDefault();
+    if (!validateForm('master-item-form')) return;
+    
+    var id = document.getElementById('groc-m-id').value;
+    var payload = {
+      item_name: document.getElementById('groc-m-name').value,
+      category: document.getElementById('groc-m-category').value,
+      preferred_store: document.getElementById('groc-m-store').value,
+      default_quantity: parseInt(document.getElementById('groc-m-qty').value),
+      unit: document.getElementById('groc-m-unit').value,
+      expected_unit_price: parseFloat(document.getElementById('groc-m-price').value),
+      personal_or_shared: document.getElementById('groc-m-type').value,
+      repeat_frequency: document.getElementById('groc-m-freq').value,
+      essential: document.getElementById('groc-m-essential').checked,
+      notes: document.getElementById('groc-m-notes').value,
+      active: true
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Grocery Master', id, payload], function() {
+        window.showToast('Master item updated.', 'success');
+        closeMasterItemModal();
+        loadMasterList();
+      });
+    } else {
+      window.callServer('createRecord', ['Grocery Master', payload], function() {
+        window.showToast('Master item created.', 'success');
+        closeMasterItemModal();
+        loadMasterList();
+      });
+    }
+  };
+
+  // --- Mobile Shopping Mode Logic ---
+  var shoppingItems = [];
+
+  window.enterShoppingMode = function() {
+    if (activeTrip.length === 0) {
+      alert('Add items to active trip before entering shopping mode.');
+      return;
+    }
+    
+    // Copy active trip into shopping state
+    shoppingItems = activeTrip.map(function(p) {
+      var master = masterList.find(function(m) { return m.grocery_item_id === p.grocery_item_id; });
+      return {
+        purchase_id: p.purchase_id,
+        grocery_item_id: p.grocery_item_id,
+        name: master ? master.item_name : p.notes || 'Unlisted Item',
+        quantity: p.quantity,
+        unit: p.unit,
+        expected_price: p.expected_price,
+        actual_price: p.expected_price, // default actual to expected
+        purchased: false,
+        essential: p.essential,
+        store: p.store || 'Tesco',
+        responsibility_type: p.responsibility_type || 'Shared'
+      };
+    });
+    
+    renderShoppingList();
+    document.getElementById('shopping-mode-overlay').style.display = 'flex';
+  };
+
+  window.exitShoppingMode = function() {
+    document.getElementById('shopping-mode-overlay').style.display = 'none';
+  };
+
+  function renderShoppingList() {
+    var container = document.getElementById('shopping-list-container');
+    container.innerHTML = '';
+    
+    var purchasedCount = 0;
+    var runningTotal = 0;
+    
+    shoppingItems.forEach(function(item, idx) {
+      if (item.purchased) {
+        purchasedCount++;
+        runningTotal += item.actual_price * item.quantity;
+      }
+      
+      var card = document.createElement('div');
+      card.style.padding = '14px';
+      card.style.border = '1px solid var(--border-color)';
+      card.style.borderRadius = '8px';
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.gap = '10px';
+      card.style.backgroundColor = item.purchased ? '#f0fdf4' : '#ffffff'; // light green if purchased
+      if (item.purchased) card.style.borderColor = '#bbf7d0';
+      
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label style="display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" style="width:22px; height:22px;" ${item.purchased ? 'checked' : ''} onchange="toggleShoppingItem(${idx}, this.checked)">
+            <span style="${item.purchased ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${item.name}</span>
+          </label>
+          <span style="font-size:0.8rem; color:var(--text-muted);">${item.quantity}x ${item.unit}</span>
+        </div>
+        
+        <div style="display:${item.purchased ? 'flex' : 'none'}; gap:10px; align-items:center;">
+          <div style="flex:1;">
+            <label style="font-size:0.75rem; color:var(--text-muted);">Actual Price Per Unit (£)</label>
+            <input type="number" step="0.01" class="form-control" value="${item.actual_price}" onchange="updateShoppingPrice(${idx}, this.value)" style="padding:6px 10px;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.75rem; color:var(--text-muted);">Store Purchased</label>
+            <select class="form-control" onchange="updateShoppingStore(${idx}, this.value)" style="padding:6px 10px;">
+              <option value="Tesco" ${item.store === 'Tesco' ? 'selected' : ''}>Tesco</option>
+              <option value="Sainsburys" ${item.store === 'Sainsburys' ? 'selected' : ''}>Sainsbury's</option>
+              <option value="Asda" ${item.store === 'Asda' ? 'selected' : ''}>Asda</option>
+              <option value="Aldi" ${item.store === 'Aldi' ? 'selected' : ''}>Aldi</option>
+              <option value="Lidl" ${item.store === 'Lidl' ? 'selected' : ''}>Lidl</option>
+              <option value="Waitrose" ${item.store === 'Waitrose' ? 'selected' : ''}>Waitrose</option>
+            </select>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+    
+    document.getElementById('shop-progress-text').textContent = purchasedCount + ' / ' + shoppingItems.length;
+    document.getElementById('shop-running-total').textContent = formatGBP(runningTotal);
+  }
+
+  window.toggleShoppingItem = function(idx, checked) {
+    shoppingItems[idx].purchased = checked;
+    renderShoppingList();
+  };
+
+  window.updateShoppingPrice = function(idx, val) {
+    shoppingItems[idx].actual_price = parseFloat(val) || 0;
+    renderShoppingList();
+  };
+
+  window.updateShoppingStore = function(idx, val) {
+    shoppingItems[idx].store = val;
+  };
+
+  window.addUnlistedItem = function() {
+    var name = prompt('Enter unlisted item name:');
+    if (!name) return;
+    
+    shoppingItems.push({
+      purchase_id: 'transient_' + Math.random().toString(36).substr(2, 9),
+      grocery_item_id: '',
+      name: name,
+      quantity: 1,
+      unit: 'item',
+      expected_price: 1.00,
+      actual_price: 1.00,
+      purchased: true, // Auto check
+      essential: true,
+      store: 'Tesco',
+      responsibility_type: 'Shared'
+    });
+    
+    renderShoppingList();
+  };
+
+  window.checkoutShoppingTrip = function() {
+    var checkedItems = shoppingItems.filter(function(item) { return item.purchased; });
+    if (checkedItems.length === 0) {
+      alert('Mark at least one item as purchased before completing.');
+      return;
+    }
+    
+    if (confirm('Complete trip and save purchases? This will write transactions to Sheets.')) {
+      showSpinner();
+      
+      var tripId = 'trip_' + new Date().toISOString().substring(0, 10) + '_' + Math.random().toString(36).substr(2, 5);
+      var todayStr = new Date().toISOString().substring(0, 10);
+      
+      var completedCount = 0;
+      
+      var saveNext = function(idx) {
+        if (idx >= shoppingItems.length) {
+          hideSpinner();
+          window.showToast('Shopping trip recorded successfully.', 'success');
+          exitShoppingMode();
+          loadMasterList();
+          return;
+        }
+        
+        var item = shoppingItems[idx];
+        
+        if (!item.purchased) {
+          // If not purchased, leave it as Needed/Added to list, or do nothing.
+          saveNext(idx + 1);
+          return;
+        }
+        
+        var payload = {
+          shopping_list_id: tripId,
+          actual_purchase_date: todayStr,
+          actual_price: item.actual_price,
+          store: item.store,
+          paid_by: 'mem_alice', // For simplicity, default to Alice (or prompt user)
+          status: 'Purchased'
+        };
+        
+        if (item.purchase_id.indexOf('transient_') === -1) {
+          // Update existing needed purchase to Purchased
+          window.callServer('updateRecord', ['Grocery Purchases', item.purchase_id, payload], function() {
+            // Also update master item last purchase specs
+            if (item.grocery_item_id) {
+              window.callServer('updateRecord', ['Grocery Master', item.grocery_item_id, {
+                last_purchased_date: todayStr,
+                last_actual_price: item.actual_price
+              }], function() {
+                saveNext(idx + 1);
+              });
+            } else {
+              saveNext(idx + 1);
+            }
+          });
+        } else {
+          // Insert unlisted item as a new purchase record directly
+          var newRecord = {
+            grocery_item_id: '',
+            shopping_list_id: tripId,
+            actual_purchase_date: todayStr,
+            quantity: item.quantity,
+            unit: item.unit,
+            expected_price: item.expected_price,
+            actual_price: item.actual_price,
+            store: item.store,
+            paid_by: 'mem_alice',
+            responsibility_type: 'Shared',
+            status: 'Purchased',
+            essential: item.essential,
+            notes: item.name
+          };
+          window.callServer('createRecord', ['Grocery Purchases', newRecord], function() {
+            saveNext(idx + 1);
+          });
+        }
+      };
+      
+      saveNext(0);
+    }
+  };
+</script>

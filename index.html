@@ -1,0 +1,4607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Household Money Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* src/styles.css - Premium Modern Design Tokens & Layout stylesheet */
+
+:root {
+  --bg-app: #fcfbfa; /* Warm off-white */
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --bg-sidebar: #0f172a; /* Deep Navy Slate */
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  
+  /* Financial Category Palette */
+  --color-income: #10b981;    /* Soft Emerald */
+  --color-bills: #f43f5e;     /* Soft Rose */
+  --color-groceries: #f97316; /* Soft Orange */
+  --color-expenses: #3b82f6;  /* Calm Sky Blue */
+  --color-savings: #8b5cf6;   /* Purple */
+  --color-debts: #a855f7;     /* Violet */
+  --color-completed: #94a3b8; /* Muted Grey */
+  --color-alert: #f59e0b;     /* Amber */
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+  
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+/* Accessibility */
+*:focus-visible {
+  outline: 2.5px solid var(--color-expenses);
+  outline-offset: 2px;
+}
+
+/* App Skeleton Layout */
+#app-container {
+  display: flex;
+  width: 100vw;
+  min-height: 100vh;
+}
+
+/* Sidebar (Desktop) */
+#sidebar {
+  width: 260px;
+  background-color: var(--bg-sidebar);
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  transition: transform var(--transition-normal);
+}
+
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-left: 8px;
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--color-income), var(--color-expenses));
+  border-radius: 8px;
+}
+
+.logo-text {
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.5px;
+}
+
+.nav-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-grow: 1;
+}
+
+.nav-item button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+}
+
+.nav-item button:hover, .nav-item.active button {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-item.active button {
+  border-left: 4px solid var(--color-expenses);
+}
+
+/* Main Content Area */
+#main-content {
+  flex-grow: 1;
+  margin-left: 260px;
+  padding: 40px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 80px; /* Space for mobile nav */
+}
+
+/* Mobile Header */
+.mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--border-color);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 99;
+}
+
+.mobile-logo {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* Bottom Navigation (Mobile) */
+#mobile-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background-color: #ffffff;
+  border-top: 1px solid var(--border-color);
+  z-index: 100;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.03);
+}
+
+.mobile-nav-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 50px;
+  transition: color var(--transition-fast);
+}
+
+.mobile-nav-btn.active {
+  color: var(--color-expenses);
+}
+
+.mobile-nav-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Content Layout elements */
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.page-title {
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+/* Buttons */
+.btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+}
+
+.btn-primary {
+  background-color: var(--color-expenses);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background-color: #f1f5f9;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-danger {
+  background-color: var(--color-bills);
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background-color: #e11d48;
+}
+
+/* Glassmorphism Cards */
+.card {
+  background-color: var(--bg-card);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 24px;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+/* KPI Summary Cards Grid */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.kpi-card {
+  border-left: 4px solid var(--border-color);
+}
+
+.kpi-card.kpi-income { border-left-color: var(--color-income); }
+.kpi-card.kpi-bills { border-left-color: var(--color-bills); }
+.kpi-card.kpi-groceries { border-left-color: var(--color-groceries); }
+.kpi-card.kpi-expenses { border-left-color: var(--color-expenses); }
+.kpi-card.kpi-savings { border-left-color: var(--color-savings); }
+.kpi-card.kpi-available { border-left-color: var(--color-income); background-color: #ecfdf5; }
+
+.kpi-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.kpi-subtext {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* Progress bar */
+.progress-container {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.progress-track {
+  height: 8px;
+  background-color: #f1f5f9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease-out;
+}
+
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* Grid layout for Dashboard widgets */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+/* Data Tables */
+.table-wrapper {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th, .data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table th {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(0, 0, 0, 0.01);
+}
+
+/* Forms & Dialogs */
+dialog {
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+  width: 90%;
+  max-width: 500px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: #ffffff;
+}
+
+dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dialog-title {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.dialog-body {
+  padding: 24px;
+}
+
+.dialog-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background-color: #f8fafc;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #334155;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast);
+}
+
+.form-control:focus {
+  border-color: var(--color-expenses);
+  outline: none;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.invalid-feedback {
+  color: var(--color-bills);
+  font-size: 0.8rem;
+  margin-top: 4px;
+  display: none;
+}
+
+.is-invalid {
+  border-color: var(--color-bills);
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-income { background-color: #d1fae5; color: #065f46; }
+.badge-bills { background-color: #ffe4e6; color: #9f1239; }
+.badge-groceries { background-color: #ffedd5; color: #9a3412; }
+.badge-expenses { background-color: #dbeafe; color: #1e40af; }
+.badge-savings { background-color: #f3e8ff; color: #6b21a8; }
+.badge-alert { background-color: #fef3c7; color: #92400e; }
+.badge-muted { background-color: #f1f5f9; color: #475569; }
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  #sidebar {
+    transform: translateX(-100%);
+  }
+  
+  #main-content {
+    margin-left: 0;
+    padding: 20px;
+    padding-top: 76px; /* Offset for mobile header */
+    padding-bottom: 100px;
+  }
+  
+  .mobile-header {
+    display: flex;
+  }
+  
+  #mobile-nav {
+    display: flex;
+  }
+  
+  .header-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+  </style>
+</head>
+<body>
+
+  <div id="app-container">
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar">
+      <div class="logo-container">
+        <div class="logo-icon"></div>
+        <span class="logo-text">Household Money</span>
+      </div>
+      <nav style="flex-grow: 1;">
+        <ul class="nav-list">
+          <li class="nav-item" id="nav-dashboard"><button onclick="window.location.hash = '#dashboard'">Dashboard</button></li>
+          <li class="nav-item" id="nav-calendar"><button onclick="window.location.hash = '#calendar'">Calendar</button></li>
+          <li class="nav-item" id="nav-income"><button onclick="window.location.hash = '#income'">Income</button></li>
+          <li class="nav-item" id="nav-bills"><button onclick="window.location.hash = '#bills'">Bills</button></li>
+          <li class="nav-item" id="nav-expenses"><button onclick="window.location.hash = '#expenses'">Expenses</button></li>
+          <li class="nav-item" id="nav-groceries"><button onclick="window.location.hash = '#groceries'">Groceries</button></li>
+          <li class="nav-item" id="nav-savings-debts"><button onclick="window.location.hash = '#savings-debts'">Savings & Debts</button></li>
+          <li class="nav-item" id="nav-reports"><button onclick="window.location.hash = '#reports'">Reports</button></li>
+          <li class="nav-item" id="nav-review"><button onclick="window.location.hash = '#review'">Month-End Review</button></li>
+          <li class="nav-item" id="nav-settings"><button onclick="window.location.hash = '#settings'">Settings</button></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+      <div class="mobile-logo">Household Money Planner</div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary" onclick="showQuickAdd()" style="padding: 6px 10px; font-size: 0.8rem;">+ Quick Add</button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main id="main-content">
+      <div id="view-container">
+        <!-- SPA views are loaded here -->
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-nav">
+      <button class="mobile-nav-btn" id="m-nav-dashboard" onclick="window.location.hash = '#dashboard'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+        <span>Home</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-calendar" onclick="window.location.hash = '#calendar'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        <span>Calendar</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-groceries" onclick="window.location.hash = '#groceries'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+        <span>Groceries</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-review" onclick="window.location.hash = '#review'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        <span>Review</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-settings" onclick="window.location.hash = '#settings'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px;"></div>
+
+  <!-- Global Loading Spinner Overlay -->
+  <div id="spinner-overlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.7); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; gap: 16px;">
+    <div class="spinner" style="width: 50px; height: 50px; border: 5px solid var(--border-color); border-top-color: var(--color-expenses); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <div style="font-weight: 600; color: var(--text-primary);">Syncing with Google Sheets...</div>
+  </div>
+
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spinner-small {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+  </style>
+
+  <!-- Views Template Insertion Placeholder -->
+  <template id="temp-bills">
+<!-- src/views/bills.html - Fixed bills and standing orders CRUD -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Bills & Direct Debits</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Manage fixed commitments, standing orders, and utilities.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openBillModal()">+ Add Upcoming Bill</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="bills-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Due Date</th>
+          <th>Expected Amount</th>
+          <th>Responsibility</th>
+          <th>Status</th>
+          <th>Paid Details</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bills-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="bill-dialog" closedby="any" aria-labelledby="bill-dialog-title">
+  <form id="bill-form" onsubmit="saveBillRecord(event)">
+    <div class="dialog-header">
+      <h2 id="bill-dialog-title" class="dialog-title">Add Upcoming Bill</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeBillModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body" style="max-height:65vh; overflow-y:auto;">
+      <input type="hidden" id="bill-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-name">Bill Name</label>
+          <input type="text" id="bill-name" class="form-control" placeholder="e.g. Council Tax" required>
+        </div>
+        <div class="form-group">
+          <label for="bill-category">Category</label>
+          <select id="bill-category" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-due-date">Due Date</label>
+          <input type="date" id="bill-due-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="bill-expected-amount">Expected Amount (£)</label>
+          <input type="number" id="bill-expected-amount" class="form-control" min="0" step="0.01" oninput="calculateBillShares()" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-responsibility">Responsibility</label>
+          <select id="bill-responsibility" class="form-control" onchange="handleBillResponsibilityChange()" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bill-split-method">Split Method</label>
+          <select id="bill-split-method" class="form-control" onchange="handleBillSplitMethodChange()" required>
+            <option value="50/50">50/50 Split</option>
+            <option value="Paid entirely by one member">Paid entirely by one member</option>
+            <option value="Custom amount">Custom Amount</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="bill-custom-splits-row" class="form-row" style="display: none;">
+        <div class="form-group">
+          <label for="bill-alice-share">Alice Share (£)</label>
+          <input type="number" id="bill-alice-share" class="form-control" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label for="bill-bob-share">Bob Share (£)</label>
+          <input type="number" id="bill-bob-share" class="form-control" min="0" step="0.01">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-paid-by">Paid By</label>
+          <select id="bill-paid-by" class="form-control" required>
+            <option value="mem_shared">Shared Account</option>
+            <option value="mem_alice">Alice</option>
+            <option value="mem_bob">Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bill-payment-method">Payment Method</label>
+          <select id="bill-payment-method" class="form-control" required>
+            <option value="Direct debit">Direct debit</option>
+            <option value="Standing order">Standing order</option>
+            <option value="Card">Card</option>
+            <option value="Bank transfer">Bank transfer</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-account">Payment Account</label>
+          <select id="bill-account" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="bill-frequency">Frequency</label>
+          <select id="bill-frequency" class="form-control">
+            <option value="One-off">One-off</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Fortnightly">Fortnightly</option>
+            <option value="Four-weekly">Four-weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row" style="margin-top:10px;">
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="bill-automatic" style="width:16px; height:16px;">
+          <label for="bill-automatic" style="margin-bottom:0; cursor:pointer;">Automatic direct debit</label>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="bill-recurring" style="width:16px; height:16px;">
+          <label for="bill-recurring" style="margin-bottom:0; cursor:pointer;">Recurring template</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="bill-notes">Notes</label>
+        <textarea id="bill-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeBillModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Bill</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mark Paid Dialog -->
+<dialog id="bill-paid-dialog" closedby="any" aria-labelledby="bill-paid-title">
+  <form id="bill-paid-form" onsubmit="submitMarkBillPaid(event)">
+    <div class="dialog-header">
+      <h2 id="bill-paid-title" class="dialog-title">Mark Bill as Paid</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeBillPaidModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="bill-paid-id">
+      
+      <div class="form-group">
+        <label for="bill-paid-date">Actual Paid Date</label>
+        <input type="date" id="bill-paid-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="bill-actual-amount">Actual Paid Amount (£)</label>
+        <input type="number" id="bill-actual-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeBillPaidModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Confirm Paid</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var billRecords = [];
+
+  window.initBillsView = function() {
+    var catSelect = document.getElementById('bill-category');
+    var accSelect = document.getElementById('bill-account');
+    
+    catSelect.innerHTML = '';
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Bills') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+      }
+    });
+    
+    accSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt = document.createElement('option');
+      opt.value = a.account_id;
+      opt.textContent = a.account_name;
+      accSelect.appendChild(opt);
+    });
+    
+    loadBillsTable();
+  };
+
+  function loadBillsTable() {
+    window.callServer('readRecords', ['Bills'], function(data) {
+      billRecords = data;
+      var body = document.getElementById('bills-table-body');
+      body.innerHTML = '';
+      
+      var filtered = data.filter(function(r) {
+        var mStr = r.due_date ? r.due_date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No bills registered for this month.</td></tr>';
+        return;
+      }
+      
+      filtered.sort(function(a, b) { return a.due_date.localeCompare(b.due_date); });
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Paid') badgeClass = 'badge badge-income';
+        else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+        else if (r.status === 'Overdue') badgeClass = 'badge badge-bills';
+        
+        var paidDetails = '-';
+        if (r.status === 'Paid') {
+          paidDetails = '<strong>' + formatGBP(r.actual_amount) + '</strong> on ' + formatDisplayDate(r.paid_date);
+        }
+        
+        var respLabel = r.responsibility_type;
+        if (r.responsibility_type === 'Shared') {
+          respLabel = '<span class="badge badge-income">Shared</span>';
+        } else if (r.responsibility_type.indexOf('Member 1') !== -1) {
+          respLabel = '<span class="badge badge-expenses">Alice</span>';
+        } else {
+          respLabel = '<span class="badge badge-savings">Bob</span>';
+        }
+        
+        tr.innerHTML = `
+          <td><strong>${r.bill_name}</strong>${r.recurring ? ' <span class="badge badge-muted" style="font-size:0.6rem; padding: 2px 6px;">♻</span>' : ''}</td>
+          <td>${r.category}</td>
+          <td>${formatDisplayDate(r.due_date)}</td>
+          <td>${formatGBP(r.expected_amount)}</td>
+          <td>${respLabel}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td>${paidDetails}</td>
+          <td style="text-align: right; display:flex; justify-content: flex-end; gap: 8px;">
+            ${r.status !== 'Paid' ? `<button class="btn btn-secondary" onclick="markBillPaid('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">✓ Mark Paid</button>` : ''}
+            <button class="btn btn-secondary" onclick="editBill('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteBill('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openBillModal = function() {
+    document.getElementById('bill-form').reset();
+    document.getElementById('bill-id').value = '';
+    document.getElementById('bill-due-date').value = new Date().toISOString().substring(0, 10);
+    handleBillResponsibilityChange();
+    document.getElementById('bill-dialog').showModal();
+  };
+
+  window.closeBillModal = function() {
+    document.getElementById('bill-dialog').close();
+  };
+
+  window.handleBillResponsibilityChange = function() {
+    var resp = document.getElementById('bill-responsibility').value;
+    var paidBy = document.getElementById('bill-paid-by');
+    var splitSelect = document.getElementById('bill-split-method');
+    
+    if (resp.indexOf('Personal') !== -1) {
+      splitSelect.value = 'Paid entirely by one member';
+      splitSelect.disabled = true;
+      
+      if (resp.indexOf('Member 1') !== -1) {
+        paidBy.value = 'mem_alice';
+      } else {
+        paidBy.value = 'mem_bob';
+      }
+    } else {
+      splitSelect.disabled = false;
+      splitSelect.value = '50/50';
+      paidBy.value = 'mem_shared';
+    }
+    
+    handleBillSplitMethodChange();
+  };
+
+  window.handleBillSplitMethodChange = function() {
+    var split = document.getElementById('bill-split-method').value;
+    var splitsRow = document.getElementById('bill-custom-splits-row');
+    
+    if (split === 'Custom amount') {
+      splitsRow.style.display = 'grid';
+    } else {
+      splitsRow.style.display = 'none';
+    }
+    
+    calculateBillShares();
+  };
+
+  window.calculateBillShares = function() {
+    var amt = parseFloat(document.getElementById('bill-expected-amount').value || 0);
+    var split = document.getElementById('bill-split-method').value;
+    var aliceShare = document.getElementById('bill-alice-share');
+    var bobShare = document.getElementById('bill-bob-share');
+    var resp = document.getElementById('bill-responsibility').value;
+    
+    if (resp.indexOf('Personal: Member 1') !== -1) {
+      aliceShare.value = amt.toFixed(2);
+      bobShare.value = '0.00';
+    } else if (resp.indexOf('Personal: Member 2') !== -1) {
+      aliceShare.value = '0.00';
+      bobShare.value = amt.toFixed(2);
+    } else if (split === '50/50') {
+      var half = (amt / 2).toFixed(2);
+      aliceShare.value = half;
+      bobShare.value = half;
+    } else if (split === 'Paid entirely by one member') {
+      var paidBy = document.getElementById('bill-paid-by').value;
+      if (paidBy === 'mem_alice') {
+        aliceShare.value = amt.toFixed(2);
+        bobShare.value = '0.00';
+      } else {
+        aliceShare.value = '0.00';
+        bobShare.value = amt.toFixed(2);
+      }
+    }
+  };
+
+  window.editBill = function(id) {
+    var rec = billRecords.find(function(r) { return r.bill_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('bill-id').value = rec.bill_id;
+    document.getElementById('bill-name').value = rec.bill_name;
+    document.getElementById('bill-category').value = rec.category;
+    document.getElementById('bill-due-date').value = rec.due_date;
+    document.getElementById('bill-expected-amount').value = rec.expected_amount;
+    document.getElementById('bill-responsibility').value = rec.responsibility_type;
+    document.getElementById('bill-split-method').value = rec.split_method;
+    document.getElementById('bill-paid-by').value = rec.paid_by;
+    document.getElementById('bill-payment-method').value = rec.payment_method;
+    document.getElementById('bill-account').value = rec.payment_account;
+    document.getElementById('bill-frequency').value = rec.frequency || 'One-off';
+    document.getElementById('bill-automatic').checked = rec.automatic === true || rec.automatic === 'TRUE' || rec.automatic === 1;
+    document.getElementById('bill-recurring').checked = rec.recurring === true || rec.recurring === 'TRUE' || rec.recurring === 1;
+    document.getElementById('bill-notes').value = rec.notes || '';
+    
+    handleBillSplitMethodChange();
+    
+    document.getElementById('bill-alice-share').value = rec.member_1_share;
+    document.getElementById('bill-bob-share').value = rec.member_2_share;
+    
+    document.getElementById('bill-dialog').showModal();
+  };
+
+  window.saveBillRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('bill-form')) return;
+    
+    var amt = parseFloat(document.getElementById('bill-expected-amount').value);
+    var aliceShare = parseFloat(document.getElementById('bill-alice-share').value || 0);
+    var bobShare = parseFloat(document.getElementById('bill-bob-share').value || 0);
+    
+    // Validate split amounts match total
+    if (Math.abs((aliceShare + bobShare) - amt) > 0.02) {
+      alert('Split shares (' + formatGBP(aliceShare) + ' + ' + formatGBP(bobShare) + ') do not equal total expected amount (' + formatGBP(amt) + ')');
+      return;
+    }
+    
+    var id = document.getElementById('bill-id').value;
+    var payload = {
+      bill_name: document.getElementById('bill-name').value,
+      category: document.getElementById('bill-category').value,
+      due_date: document.getElementById('bill-due-date').value,
+      expected_amount: amt,
+      responsibility_type: document.getElementById('bill-responsibility').value,
+      split_method: document.getElementById('bill-split-method').value,
+      member_1_share: aliceShare,
+      member_2_share: bobShare,
+      paid_by: document.getElementById('bill-paid-by').value,
+      payment_method: document.getElementById('bill-payment-method').value,
+      payment_account: document.getElementById('bill-account').value,
+      frequency: document.getElementById('bill-frequency').value,
+      automatic: document.getElementById('bill-automatic').checked,
+      recurring: document.getElementById('bill-recurring').checked,
+      notes: document.getElementById('bill-notes').value,
+      status: id ? undefined : 'Planned'
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Bills', id, payload], function() {
+        window.showToast('Bill updated successfully.', 'success');
+        closeBillModal();
+        loadBillsTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Bills', payload], function() {
+        window.showToast('Bill created successfully.', 'success');
+        closeBillModal();
+        loadBillsTable();
+      });
+    }
+  };
+
+  window.deleteBill = function(id) {
+    if (confirm('Delete this bill?')) {
+      window.callServer('deleteRecord', ['Bills', id], function() {
+        window.showToast('Bill deleted successfully.', 'success');
+        loadBillsTable();
+      });
+    }
+  };
+
+  window.markBillPaid = function(id) {
+    var rec = billRecords.find(function(r) { return r.bill_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('bill-paid-id').value = id;
+    document.getElementById('bill-paid-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('bill-actual-amount').value = rec.expected_amount;
+    
+    document.getElementById('bill-paid-dialog').showModal();
+  };
+
+  window.closeBillPaidModal = function() {
+    document.getElementById('bill-paid-dialog').close();
+  };
+
+  window.submitMarkBillPaid = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('bill-paid-id').value;
+    var payload = {
+      status: 'Paid',
+      paid_date: document.getElementById('bill-paid-date').value,
+      actual_amount: parseFloat(document.getElementById('bill-actual-amount').value)
+    };
+    
+    window.callServer('updateRecord', ['Bills', id, payload], function() {
+      window.showToast('Bill marked as paid.', 'success');
+      closeBillPaidModal();
+      loadBillsTable();
+    });
+  };
+</script>
+
+</template>
+
+<template id="temp-calendar">
+<!-- src/views/calendar.html - Connected financial calendar -->
+<div class="header-section" style="margin-bottom:20px;">
+  <div>
+    <h1 class="page-title">Financial Calendar</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Connected visual view of all expected cash flow and transaction dates.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-secondary" onclick="prevCalendarMonth()" style="padding:6px 12px;">◀ Prev</button>
+    <span id="calendar-month-label" style="font-size:1.15rem; font-weight:700; display:inline-flex; align-items:center; min-width:140px; justify-content:center;">-</span>
+    <button class="btn btn-secondary" onclick="nextCalendarMonth()" style="padding:6px 12px;">Next ▶</button>
+  </div>
+</div>
+
+<!-- Calendar Filters -->
+<div class="card" style="padding:15px; margin-bottom:20px;">
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; align-items:center;">
+    <div>
+      <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Filter Member</label>
+      <select id="cal-filter-member" class="form-control" onchange="renderCalendarEvents()" style="padding:6px 10px; font-size:0.85rem;">
+        <option value="">All Members</option>
+        <option value="mem_alice">Alice</option>
+        <option value="mem_bob">Bob</option>
+        <option value="Shared">Shared</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Filter Type</label>
+      <select id="cal-filter-type" class="form-control" onchange="renderCalendarEvents()" style="padding:6px 10px; font-size:0.85rem;">
+        <option value="">All Types</option>
+        <option value="Income">Income</option>
+        <option value="Bills">Bills & Direct Debits</option>
+        <option value="Groceries">Grocery Trips</option>
+        <option value="Expenses">Expenses</option>
+        <option value="Savings">Savings & Debts</option>
+      </select>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-top:20px;">
+      <input type="checkbox" id="cal-filter-payday" onchange="renderCalendarEvents()" style="width:16px; height:16px;">
+      <label for="cal-filter-payday" style="font-size:0.8rem; font-weight:600; cursor:pointer;">Due before next payday</label>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar Summary Info -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:15px; margin-bottom:20px;">
+  <div class="card" style="padding:12px; margin-bottom:0; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+    <span>Income:</span>
+    <strong id="cal-total-income" style="color:var(--color-income);">£0.00</strong>
+  </div>
+  <div class="card" style="padding:12px; margin-bottom:0; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+    <span>Outgoings:</span>
+    <strong id="cal-total-outgoings" style="color:var(--color-bills);">£0.00</strong>
+  </div>
+</div>
+
+<!-- Calendar Monthly Grid -->
+<div class="card" style="padding:0; overflow:hidden;">
+  <div style="display:grid; grid-template-columns:repeat(7, 1fr); background-color:#f1f5f9; border-bottom:1px solid var(--border-color); text-align:center; font-weight:600; font-size:0.8rem; padding:8px 0;">
+    <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+  </div>
+  <div id="calendar-grid" style="display:grid; grid-template-columns:repeat(7, 1fr); background-color:#ffffff;">
+    <!-- Calendar day cells injected here -->
+  </div>
+</div>
+
+<!-- Event Detail Dialog -->
+<dialog id="event-detail-dialog" closedby="any" aria-labelledby="cal-evt-title">
+  <div class="dialog-header">
+    <h2 id="cal-evt-title" class="dialog-title">Transaction Details</h2>
+    <button type="button" class="btn btn-secondary" onclick="closeEventDetailModal()" style="padding:4px 8px;">✕</button>
+  </div>
+  <div class="dialog-body" style="font-size:0.95rem;">
+    <div id="evt-details-content" style="display:flex; flex-direction:column; gap:12px; margin-bottom:15px;">
+      <!-- Event specs dynamically loaded -->
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted); border-top:1px solid #f1f5f9; padding-top:12px;">
+      <span>Source: <strong id="evt-source-type">-</strong></span>
+      <span>ID: <strong id="evt-source-id">-</strong></span>
+    </div>
+  </div>
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary" onclick="editEventSourceRecord()">Edit Source Record</button>
+    <button type="button" class="btn btn-primary" onclick="closeEventDetailModal()">Close</button>
+  </div>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.getElementById('event-detail-dialog').addEventListener('click', function(e) {
+      var dlg = document.getElementById('event-detail-dialog');
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+        dlg.close();
+      }
+    });
+  }
+
+  var calYear = new Date().getFullYear();
+  var calMonth = new Date().getMonth(); // 0-indexed
+  var calAllEvents = [];
+  var selectedEvent = null;
+  var nextPayday = '';
+
+  window.initCalendarView = function() {
+    // Get next payday from global stats or fetch it
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    window.callServer('getDashboardData', [monthStr], function(data) {
+      nextPayday = data.nextPaydayDate;
+      loadCalendarData();
+    });
+  };
+
+  function loadCalendarData() {
+    showSpinner();
+    // Load all transaction sources in parallel
+    window.callServer('readRecords', ['Income'], function(incomes) {
+      window.callServer('readRecords', ['Bills'], function(bills) {
+        window.callServer('readRecords', ['Expenses'], function(expenses) {
+          window.callServer('readRecords', ['Grocery Purchases'], function(groceries) {
+            window.callServer('readRecords', ['Savings'], function(savings) {
+              window.callServer('readRecords', ['Debts'], function(debts) {
+                hideSpinner();
+                
+                // Map to unified calendar event model
+                calAllEvents = [];
+                
+                incomes.forEach(function(r) {
+                  calAllEvents.push({
+                    id: r.income_id,
+                    type: 'Income',
+                    date: r.expected_date || r.actual_received_date,
+                    name: r.income_source,
+                    amount: r.status === 'Received' ? (r.actual_amount || r.expected_amount) : r.expected_amount,
+                    status: r.status,
+                    member: r.person,
+                    color: 'var(--color-income)',
+                    record: r
+                  });
+                });
+                
+                bills.forEach(function(r) {
+                  var c = 'var(--color-bills)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  else if (r.status === 'Overdue') c = 'var(--color-alert)';
+                  
+                  calAllEvents.push({
+                    id: r.bill_id,
+                    type: 'Bills',
+                    date: r.due_date,
+                    name: r.bill_name,
+                    amount: r.status === 'Paid' ? (r.actual_amount || r.expected_amount) : r.expected_amount,
+                    status: r.status,
+                    member: r.responsibility_type === 'Shared' ? 'Shared' : (r.responsibility_type.indexOf('Member 1') !== -1 ? 'mem_alice' : 'mem_bob'),
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                expenses.forEach(function(r) {
+                  var c = 'var(--color-expenses)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.expense_id,
+                    type: 'Expenses',
+                    date: r.date,
+                    name: r.description,
+                    amount: r.amount,
+                    status: r.status,
+                    member: r.responsibility_type === 'Shared' ? 'Shared' : (r.responsibility_type.indexOf('Member 1') !== -1 ? 'mem_alice' : 'mem_bob'),
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                groceries.forEach(function(r) {
+                  var d = r.actual_purchase_date || r.planned_shopping_date;
+                  if (!d) return;
+                  
+                  var c = 'var(--color-groceries)';
+                  if (r.status === 'Purchased') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.purchase_id,
+                    type: 'Groceries',
+                    date: d,
+                    name: r.notes || 'Grocery shopping list item',
+                    amount: r.status === 'Purchased' ? (r.actual_price * r.quantity) : (r.expected_price * r.quantity),
+                    status: r.status,
+                    member: r.responsibility_type || 'Shared',
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                savings.forEach(function(r) {
+                  var c = 'var(--color-savings)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.savings_transaction_id,
+                    type: 'Savings',
+                    date: r.date,
+                    name: 'Saving: ' + r.goal_or_fund,
+                    amount: r.status === 'Paid' ? r.actual_amount : r.planned_amount,
+                    status: r.status,
+                    member: r.paid_by,
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                debts.forEach(function(r) {
+                  if (!r.payment_due_date || r.status === 'Paid Off') return;
+                  
+                  calAllEvents.push({
+                    id: r.debt_id,
+                    type: 'Debts',
+                    date: r.payment_due_date,
+                    name: 'Debt: ' + r.debt_name,
+                    amount: r.actual_payment > 0 ? r.actual_payment : r.planned_payment,
+                    status: r.actual_payment > 0 ? 'Paid' : 'Expected',
+                    member: r.owner,
+                    color: 'var(--color-debts)',
+                    record: r
+                  });
+                });
+                
+                renderCalendarGrid();
+              });
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function renderCalendarGrid() {
+    var label = document.getElementById('calendar-month-label');
+    var grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+    
+    var d = new Date(calYear, calMonth, 1);
+    var formatter = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+    label.textContent = formatter.format(d);
+    
+    // Find starting day of week (Monday starts)
+    // d.getDay() is 0 for Sunday, 1 for Monday, etc.
+    var startDay = d.getDay();
+    var offset = startDay === 0 ? 6 : startDay - 1; // days to pad on left
+    
+    // Days in current month
+    var numDays = new Date(calYear, calMonth + 1, 0).getDate();
+    
+    // Total cells in grid (padded with prev and next month days)
+    var totalCells = Math.ceil((numDays + offset) / 7) * 7;
+    
+    // Sum range values
+    var totalIncome = 0;
+    var totalOutgoings = 0;
+    
+    // Add cells
+    for (var i = 0; i < totalCells; i++) {
+      var cell = document.createElement('div');
+      cell.style.minHeight = '100px';
+      cell.style.border = '1px solid #f1f5f9';
+      cell.style.padding = '6px';
+      cell.style.display = 'flex';
+      cell.style.flexDirection = 'column';
+      cell.style.gap = '4px';
+      
+      var dayNum = i - offset + 1;
+      if (dayNum > 0 && dayNum <= numDays) {
+        var dayDateStr = calYear + '-' + ((calMonth + 1) < 10 ? '0' + (calMonth + 1) : (calMonth + 1)) + '-' + (dayNum < 10 ? '0' + dayNum : dayNum);
+        
+        var dateNumSpan = document.createElement('span');
+        dateNumSpan.textContent = dayNum;
+        dateNumSpan.style.fontSize = '0.8rem';
+        dateNumSpan.style.fontWeight = '700';
+        dateNumSpan.style.color = 'var(--text-primary)';
+        
+        // Highlight today
+        var todayStr = new Date().toISOString().substring(0, 10);
+        if (dayDateStr === todayStr) {
+          dateNumSpan.style.background = 'var(--color-expenses)';
+          dateNumSpan.style.color = '#ffffff';
+          dateNumSpan.style.borderRadius = '50%';
+          dateNumSpan.style.width = '20px';
+          dateNumSpan.style.height = '20px';
+          dateNumSpan.style.display = 'inline-flex';
+          dateNumSpan.style.alignItems = 'center';
+          dateNumSpan.style.justifyContent = 'center';
+        }
+        
+        cell.appendChild(dateNumSpan);
+        
+        // Map filtered events for this day
+        var dayEvents = filterEventsForDate(dayDateStr);
+        
+        dayEvents.forEach(function(evt) {
+          // Add to range totals
+          if (evt.type === 'Income') {
+            if (evt.status !== 'Cancelled') totalIncome += evt.amount;
+          } else {
+            if (evt.status !== 'Cancelled' && evt.status !== 'Skipped') totalOutgoings += evt.amount;
+          }
+          
+          var evtDiv = document.createElement('div');
+          evtDiv.style.backgroundColor = evt.color;
+          evtDiv.style.color = '#ffffff';
+          evtDiv.style.fontSize = '0.7rem';
+          evtDiv.style.padding = '2px 6px';
+          evtDiv.style.borderRadius = '4px';
+          evtDiv.style.cursor = 'pointer';
+          evtDiv.style.fontWeight = '600';
+          evtDiv.style.whiteSpace = 'nowrap';
+          evtDiv.style.overflow = 'hidden';
+          evtDiv.style.textOverflow = 'ellipsis';
+          evtDiv.textContent = formatGBP(evt.amount) + ' ' + evt.name;
+          
+          evtDiv.onclick = function() {
+            openEventDetail(evt);
+          };
+          
+          cell.appendChild(evtDiv);
+        });
+      } else {
+        // Padded days (muted)
+        cell.style.backgroundColor = '#fafafa';
+      }
+      grid.appendChild(cell);
+    }
+    
+    document.getElementById('cal-total-income').textContent = formatGBP(totalIncome);
+    document.getElementById('cal-total-outgoings').textContent = formatGBP(totalOutgoings);
+  }
+
+  function filterEventsForDate(dateStr) {
+    var filterMem = document.getElementById('cal-filter-member').value;
+    var filterType = document.getElementById('cal-filter-type').value;
+    var filterPayday = document.getElementById('cal-filter-payday').checked;
+    
+    return calAllEvents.filter(function(evt) {
+      if (evt.date !== dateStr) return false;
+      if (filterMem && evt.member !== filterMem) return false;
+      if (filterType && evt.type !== filterType) return false;
+      
+      // Payday filter (due before next payday)
+      if (filterPayday) {
+        var todayStr = new Date().toISOString().substring(0, 10);
+        var maxDate = nextPayday || '9999-12-31';
+        if (evt.type === 'Income') return false; // Outgoings only
+        if (evt.date < todayStr || evt.date >= maxDate) return false;
+      }
+      
+      return true;
+    });
+  }
+
+  window.prevCalendarMonth = function() {
+    calMonth--;
+    if (calMonth < 0) {
+      calMonth = 11;
+      calYear--;
+    }
+    renderCalendarGrid();
+  };
+
+  window.nextCalendarMonth = function() {
+    calMonth++;
+    if (calMonth > 11) {
+      calMonth = 0;
+      calYear++;
+    }
+    renderCalendarGrid();
+  };
+
+  window.openEventDetail = function(evt) {
+    selectedEvent = evt;
+    
+    var content = document.getElementById('evt-details-content');
+    content.innerHTML = `
+      <div style="font-size:1.15rem; font-weight:700; margin-bottom:6px; color:${evt.color}">${evt.name}</div>
+      <div>Date: <strong>${formatDisplayDate(evt.date)}</strong></div>
+      <div>Amount: <strong style="font-size:1.1rem;">${formatGBP(evt.amount)}</strong></div>
+      <div>Status: <span class="badge badge-muted">${evt.status}</span></div>
+      ${evt.record.notes ? `<div>Notes: <em style="color:var(--text-muted)">"${evt.record.notes}"</em></div>` : ''}
+    `;
+    
+    document.getElementById('evt-source-type').textContent = evt.type;
+    document.getElementById('evt-source-id').textContent = evt.id;
+    
+    document.getElementById('event-detail-dialog').showModal();
+  };
+
+  window.closeEventDetailModal = function() {
+    document.getElementById('event-detail-dialog').close();
+  };
+
+  window.editEventSourceRecord = function() {
+    if (!selectedEvent) return;
+    closeEventDetailModal();
+    
+    var hashMap = {
+      'Income': '#income',
+      'Bills': '#bills',
+      'Expenses': '#expenses',
+      'Groceries': '#groceries',
+      'Savings': '#savings-debts',
+      'Debts': '#savings-debts'
+    };
+    
+    var hash = hashMap[selectedEvent.type];
+    if (hash) {
+      window.location.hash = hash;
+      
+      // Defer edit trigger
+      setTimeout(function() {
+        if (selectedEvent.type === 'Income' && typeof editIncome === 'function') editIncome(selectedEvent.id);
+        else if (selectedEvent.type === 'Bills' && typeof editBill === 'function') editBill(selectedEvent.id);
+        else if (selectedEvent.type === 'Expenses' && typeof editExpense === 'function') editExpense(selectedEvent.id);
+        else if (selectedEvent.type === 'Groceries' && typeof editMasterItem === 'function') editMasterItem(selectedEvent.record.grocery_item_id);
+        else if (selectedEvent.type === 'Savings' && typeof editSavings === 'function') editSavings(selectedEvent.id);
+        else if (selectedEvent.type === 'Debts' && typeof editDebt === 'function') editDebt(selectedEvent.id);
+      }, 150);
+    }
+  };
+</script>
+
+</template>
+
+<template id="temp-dashboard">
+<!-- src/views/dashboard.html - Financial summary dashboard -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Household Dashboard</h1>
+    <p id="dash-month-subtitle" style="color: var(--text-muted); margin-top: 4px;">Financial summary for the current month.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <select id="dash-month-selector" class="form-control" onchange="changeDashboardMonth(this.value)" style="max-width:130px; padding:6px 12px;"></select>
+    <button class="btn btn-primary" onclick="openQuickAddModal()">⚡ Quick Add</button>
+  </div>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="summary-grid">
+  <div class="card kpi-card kpi-available">
+    <div class="kpi-label">Available Until Payday</div>
+    <div class="kpi-value" id="kpi-available-payday">£0.00</div>
+    <div class="kpi-subtext">Next payday: <span id="kpi-payday-date" style="font-weight:600;">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-income">
+    <div class="kpi-label">Income Received</div>
+    <div class="kpi-value" id="kpi-income-received">£0.00</div>
+    <div class="kpi-subtext">Expected: <span id="kpi-income-expected">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-bills">
+    <div class="kpi-label">Bills Committed</div>
+    <div class="kpi-value" id="kpi-bills-committed">£0.00</div>
+    <div class="kpi-subtext">Already paid: <span id="kpi-bills-paid">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-groceries">
+    <div class="kpi-label">Groceries Actual</div>
+    <div class="kpi-value" id="kpi-groceries-actual">£0.00</div>
+    <div class="kpi-subtext">Budgeted: <span id="kpi-groceries-budget">-</span></div>
+  </div>
+</div>
+
+<!-- Split Balance & Budgets -->
+<div class="dashboard-grid">
+  <!-- Left Side: Budgets and Settlements -->
+  <div>
+    <!-- Shared Expense Settlement Widget -->
+    <div class="card" style="border-left: 4px solid var(--color-income);">
+      <h2 style="font-weight:700; margin-bottom:12px;">Household Settlements</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">
+        Net balance for shared bills, expenses, and groceries.
+      </p>
+      
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background-color:#f8fafc; border-radius:12px; border:1px solid var(--border-color);">
+        <div>
+          <div id="settlement-status" style="font-size:1.15rem; font-weight:700;">Calculating...</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Based on completed purchases.</div>
+        </div>
+        <div id="settlement-diff" style="font-size:1.65rem; font-weight:800; color:var(--color-income);">£0.00</div>
+      </div>
+    </div>
+
+    <!-- Category Budgets Progress Bars -->
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:20px;">Category Budgets</h2>
+      <div id="dashboard-budgets-list" style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Budget bars injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Cash Flow & Overview -->
+  <div>
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:16px;">Paid vs Committed</h2>
+      <div style="display:flex; flex-direction:column; gap:12px; font-size:0.9rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Total Budgeted:</span>
+          <strong id="kpi-total-budgeted">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--color-income);">Already Paid:</span>
+          <strong id="kpi-total-paid">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--color-expenses);">Committed Spending:</span>
+          <strong id="kpi-total-committed">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border-color); padding-top:10px; font-weight:700;">
+          <span>Projected Remainder:</span>
+          <span id="kpi-projected-remainder">£0.00</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:16px;">Savings & Debts</h2>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Saved This Month:</span>
+          <strong id="kpi-savings-paid" style="color:var(--color-savings);">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Debt Payments Paid:</span>
+          <strong id="kpi-debts-paid" style="color:var(--color-debts);">£0.00</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Unified Quick Add Modal -->
+<dialog id="quick-add-dialog" closedby="any" aria-labelledby="qa-dialog-title">
+  <div class="dialog-header">
+    <h2 id="qa-dialog-title" class="dialog-title">⚡ Quick Add</h2>
+    <button type="button" class="btn btn-secondary" onclick="closeQuickAddModal()" style="padding:4px 8px;">✕</button>
+  </div>
+  <div class="dialog-body" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:20px;">
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('income')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">💰</span>
+      <span>Add Income</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('bill')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">📄</span>
+      <span>Add Bill</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('expense')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">🛍️</span>
+      <span>Add Expense</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('savings')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">🐷</span>
+      <span>Add Savings</span>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.getElementById('quick-add-dialog').addEventListener('click', function(e) {
+      var dlg = document.getElementById('quick-add-dialog');
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+        dlg.close();
+      }
+    });
+  }
+
+  window.initDashboardView = function() {
+    // Populate month selector (12 months centered on today)
+    var sel = document.getElementById('dash-month-selector');
+    sel.innerHTML = '';
+    
+    var today = new Date();
+    for (var i = -6; i <= 6; i++) {
+      var d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      var mStr = d.toISOString().substring(0, 7);
+      
+      var opt = document.createElement('option');
+      opt.value = mStr;
+      
+      // Label like "July 2026"
+      var formatter = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+      opt.textContent = formatter.format(d);
+      
+      if (mStr === window.GLOBAL_STATE.currentMonth) {
+        opt.selected = true;
+      }
+      sel.appendChild(opt);
+    }
+    
+    loadDashboardMetrics();
+  };
+
+  function loadDashboardMetrics() {
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    document.getElementById('dash-month-subtitle').textContent = 'Financial summary for ' + document.getElementById('dash-month-selector').options[document.getElementById('dash-month-selector').selectedIndex].textContent;
+    
+    window.callServer('getDashboardData', [monthStr], function(data) {
+      // 1. KPI summary values
+      document.getElementById('kpi-available-payday').textContent = formatGBP(data.moneyAvailableUntilPayday);
+      document.getElementById('kpi-payday-date').textContent = data.nextPaydayDate !== 'N/A' ? formatDisplayDate(data.nextPaydayDate) : 'N/A';
+      
+      document.getElementById('kpi-income-received').textContent = formatGBP(data.incomeReceived);
+      document.getElementById('kpi-income-expected').textContent = formatGBP(data.incomeExpected);
+      
+      document.getElementById('kpi-bills-committed').textContent = formatGBP(data.upcomingBills);
+      document.getElementById('kpi-bills-paid').textContent = formatGBP(data.totalAlreadyPaid - data.groceryActual - data.savingsPaid - data.debtPaid - data.personalAlice - data.personalBob); // Bills paid rough estimate
+      
+      document.getElementById('kpi-groceries-actual').textContent = formatGBP(data.groceryActual);
+      document.getElementById('kpi-groceries-budget').textContent = formatGBP(data.groceryBudget);
+      
+      // Bottom widgets
+      document.getElementById('kpi-total-budgeted').textContent = formatGBP(data.totalBudgeted);
+      document.getElementById('kpi-total-paid').textContent = formatGBP(data.totalAlreadyPaid);
+      document.getElementById('kpi-total-committed').textContent = formatGBP(data.totalCommitted);
+      document.getElementById('kpi-projected-remainder').textContent = formatGBP(data.remainingMonthlyBalance);
+      
+      document.getElementById('kpi-savings-paid').textContent = formatGBP(data.savingsPaid);
+      document.getElementById('kpi-debts-paid').textContent = formatGBP(data.debtPaid);
+      
+      // 2. Settlement
+      var s = data.settlement;
+      document.getElementById('settlement-status').textContent = s.statusText;
+      document.getElementById('settlement-diff').textContent = formatGBP(s.difference);
+      if (s.statusText === 'Settled') {
+        document.getElementById('settlement-diff').style.color = 'var(--text-muted)';
+      } else {
+        document.getElementById('settlement-diff').style.color = 'var(--color-income)';
+      }
+      
+      // 3. Budgets list progress bars
+      var blist = document.getElementById('dashboard-budgets-list');
+      blist.innerHTML = '';
+      
+      if (data.budgetProgress.length === 0) {
+        blist.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:10px 0;">No category budgets configured for this month.</div>';
+        return;
+      }
+      
+      data.budgetProgress.forEach(function(b) {
+        var pct = b.budgeted > 0 ? Math.min(100, (b.actual / b.budgeted) * 100) : 0;
+        var barColor = 'var(--color-expenses)';
+        if (pct > 90) barColor = 'var(--color-bills)'; // Red warning if budget almost exhausted
+        else if (pct > 70) barColor = 'var(--color-alert)';
+        
+        var div = document.createElement('div');
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; margin-bottom:6px;">
+            <span>${b.category}</span>
+            <span style="color:var(--text-muted);">${formatGBP(b.actual)} of ${formatGBP(b.budgeted)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" style="width:${pct}%; background-color:${barColor};"></div>
+          </div>
+        `;
+        blist.appendChild(div);
+      });
+    });
+  }
+
+  window.changeDashboardMonth = function(val) {
+    window.GLOBAL_STATE.currentMonth = val;
+    loadDashboardMetrics();
+  };
+
+  window.openQuickAddModal = function() {
+    document.getElementById('quick-add-dialog').showModal();
+  };
+
+  window.closeQuickAddModal = function() {
+    document.getElementById('quick-add-dialog').close();
+  };
+
+  window.triggerQuickAdd = function(type) {
+    closeQuickAddModal();
+    window.location.hash = '#' + type;
+    
+    // Defer showing modal slightly to let router execute and initializers complete
+    setTimeout(function() {
+      if (type === 'income' && typeof openIncomeModal === 'function') openIncomeModal();
+      else if (type === 'bill' && typeof openBillModal === 'function') openBillModal();
+      else if (type === 'expense' && typeof openExpenseModal === 'function') openExpenseModal();
+      else if (type === 'savings' && typeof openSavingsModal === 'function') openSavingsModal();
+    }, 150);
+  };
+</script>
+
+</template>
+
+<template id="temp-expenses">
+<!-- src/views/expenses.html - Personal and shared expenses tracking -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Expenses Tracking</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track day-to-day spending, personal, and shared household purchases.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="expenses-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Amount</th>
+          <th>Paid By</th>
+          <th>Responsibility</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="expenses-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="expense-dialog" closedby="any" aria-labelledby="exp-dialog-title">
+  <form id="expense-form" onsubmit="saveExpenseRecord(event)">
+    <div class="dialog-header">
+      <h2 id="exp-dialog-title" class="dialog-title">Add Expense</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeExpenseModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body" style="max-height: 65vh; overflow-y: auto;">
+      <input type="hidden" id="exp-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-date">Date</label>
+          <input type="date" id="exp-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="exp-description">Description</label>
+          <input type="text" id="exp-description" class="form-control" placeholder="e.g. Cinema, Weekly Shop" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-category">Category</label>
+          <select id="exp-category" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="exp-amount">Amount (£)</label>
+          <input type="number" id="exp-amount" class="form-control" min="0" step="0.01" oninput="calculateExpenseShares()" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-responsibility">Responsibility</label>
+          <select id="exp-responsibility" class="form-control" onchange="handleExpenseResponsibilityChange()" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-split-method">Split Method</label>
+          <select id="exp-split-method" class="form-control" onchange="handleExpenseSplitMethodChange()" required>
+            <option value="50/50">50/50 Split</option>
+            <option value="Paid entirely by one member">Paid entirely by one member</option>
+            <option value="Custom amount">Custom Amount</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="exp-custom-splits-row" class="form-row" style="display: none;">
+        <div class="form-group">
+          <label for="exp-alice-share">Alice Share (£)</label>
+          <input type="number" id="exp-alice-share" class="form-control" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label for="exp-bob-share">Bob Share (£)</label>
+          <input type="number" id="exp-bob-share" class="form-control" min="0" step="0.01">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-paid-by">Paid By</label>
+          <select id="exp-paid-by" class="form-control" required>
+            <option value="mem_alice">Alice</option>
+            <option value="mem_bob">Bob</option>
+            <option value="mem_shared">Shared Account</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-account">Payment Account</label>
+          <select id="exp-account" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-payment-method">Payment Method</label>
+          <select id="exp-payment-method" class="form-control" required>
+            <option value="Card">Card</option>
+            <option value="Bank transfer">Bank transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="Direct debit">Direct debit</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-status">Status</label>
+          <select id="exp-status" class="form-control" required>
+            <option value="Paid">Paid</option>
+            <option value="Committed">Committed</option>
+            <option value="Planned">Planned</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-essential">Spending Type</label>
+          <select id="exp-essential" class="form-control" required>
+            <option value="true">Essential Needs</option>
+            <option value="false">Optional/Leisure</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-receipt">Receipt URL (Optional)</label>
+          <input type="text" id="exp-receipt" class="form-control" placeholder="https://link-to-receipt">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="exp-notes">Notes</label>
+        <textarea id="exp-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeExpenseModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Expense</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var expenseRecords = [];
+
+  window.initExpensesView = function() {
+    var catSelect = document.getElementById('exp-category');
+    var accSelect = document.getElementById('exp-account');
+    
+    catSelect.innerHTML = '';
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Expenses') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+      }
+    });
+    
+    accSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt = document.createElement('option');
+      opt.value = a.account_id;
+      opt.textContent = a.account_name;
+      accSelect.appendChild(opt);
+    });
+    
+    loadExpensesTable();
+  };
+
+  function loadExpensesTable() {
+    window.callServer('readRecords', ['Expenses'], function(data) {
+      expenseRecords = data;
+      var body = document.getElementById('expenses-table-body');
+      body.innerHTML = '';
+      
+      var filtered = data.filter(function(r) {
+        var mStr = r.date ? r.date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No expenses recorded for this month.</td></tr>';
+        return;
+      }
+      
+      filtered.sort(function(a, b) { return b.date.localeCompare(a.date); }); // Newest first
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var paidBy = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.paid_by; });
+        var paidByName = paidBy ? paidBy.name : 'Unknown';
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Paid') badgeClass = 'badge badge-income';
+        else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+        else if (r.status === 'Planned') badgeClass = 'badge badge-alert';
+        
+        var respLabel = r.responsibility_type;
+        if (r.responsibility_type === 'Shared') {
+          respLabel = '<span class="badge badge-income">Shared</span>';
+        } else if (r.responsibility_type.indexOf('Member 1') !== -1) {
+          respLabel = '<span class="badge badge-expenses">Alice</span>';
+        } else {
+          respLabel = '<span class="badge badge-savings">Bob</span>';
+        }
+        
+        tr.innerHTML = `
+          <td>${formatDisplayDate(r.date)}</td>
+          <td><strong>${r.description}</strong>${r.essential === true || r.essential === 'TRUE' || r.essential === 1 ? ' <span class="badge badge-alert" style="font-size:0.55rem; padding: 2px 4px;">ESSENTIAL</span>' : ''}</td>
+          <td>${r.category}</td>
+          <td>${formatGBP(r.amount)}</td>
+          <td>${paidByName}</td>
+          <td>${respLabel}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td style="text-align: right;">
+            <button class="btn btn-secondary" onclick="editExpense('${r.expense_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteExpense('${r.expense_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openExpenseModal = function() {
+    document.getElementById('expense-form').reset();
+    document.getElementById('exp-id').value = '';
+    document.getElementById('exp-date').value = new Date().toISOString().substring(0, 10);
+    handleExpenseResponsibilityChange();
+    document.getElementById('expense-dialog').showModal();
+  };
+
+  window.closeExpenseModal = function() {
+    document.getElementById('expense-dialog').close();
+  };
+
+  window.handleExpenseResponsibilityChange = function() {
+    var resp = document.getElementById('exp-responsibility').value;
+    var paidBy = document.getElementById('exp-paid-by');
+    var splitSelect = document.getElementById('exp-split-method');
+    
+    if (resp.indexOf('Personal') !== -1) {
+      splitSelect.value = 'Paid entirely by one member';
+      splitSelect.disabled = true;
+      
+      if (resp.indexOf('Member 1') !== -1) {
+        paidBy.value = 'mem_alice';
+      } else {
+        paidBy.value = 'mem_bob';
+      }
+    } else {
+      splitSelect.disabled = false;
+      splitSelect.value = '50/50';
+      paidBy.value = 'mem_alice';
+    }
+    
+    handleExpenseSplitMethodChange();
+  };
+
+  window.handleExpenseSplitMethodChange = function() {
+    var split = document.getElementById('exp-split-method').value;
+    var splitsRow = document.getElementById('exp-custom-splits-row');
+    
+    if (split === 'Custom amount') {
+      splitsRow.style.display = 'grid';
+    } else {
+      splitsRow.style.display = 'none';
+    }
+    
+    calculateExpenseShares();
+  };
+
+  window.calculateExpenseShares = function() {
+    var amt = parseFloat(document.getElementById('exp-amount').value || 0);
+    var split = document.getElementById('exp-split-method').value;
+    var aliceShare = document.getElementById('exp-alice-share');
+    var bobShare = document.getElementById('exp-bob-share');
+    var resp = document.getElementById('exp-responsibility').value;
+    
+    if (resp.indexOf('Personal: Member 1') !== -1) {
+      aliceShare.value = amt.toFixed(2);
+      bobShare.value = '0.00';
+    } else if (resp.indexOf('Personal: Member 2') !== -1) {
+      aliceShare.value = '0.00';
+      bobShare.value = amt.toFixed(2);
+    } else if (split === '50/50') {
+      var half = (amt / 2).toFixed(2);
+      aliceShare.value = half;
+      bobShare.value = half;
+    } else if (split === 'Paid entirely by one member') {
+      var paidBy = document.getElementById('exp-paid-by').value;
+      if (paidBy === 'mem_alice') {
+        aliceShare.value = amt.toFixed(2);
+        bobShare.value = '0.00';
+      } else {
+        aliceShare.value = '0.00';
+        bobShare.value = amt.toFixed(2);
+      }
+    }
+  };
+
+  window.editExpense = function(id) {
+    var rec = expenseRecords.find(function(r) { return r.expense_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('exp-id').value = rec.expense_id;
+    document.getElementById('exp-date').value = rec.date;
+    document.getElementById('exp-description').value = rec.description;
+    document.getElementById('exp-category').value = rec.category;
+    document.getElementById('exp-amount').value = rec.amount;
+    document.getElementById('exp-responsibility').value = rec.responsibility_type;
+    document.getElementById('exp-split-method').value = rec.split_method;
+    document.getElementById('exp-paid-by').value = rec.paid_by;
+    document.getElementById('exp-payment-method').value = rec.payment_method;
+    document.getElementById('exp-account').value = rec.account;
+    document.getElementById('exp-status').value = rec.status;
+    document.getElementById('exp-essential').value = (rec.essential === true || rec.essential === 'TRUE' || rec.essential === 1) ? 'true' : 'false';
+    document.getElementById('exp-receipt').value = rec.receipt_url || '';
+    document.getElementById('exp-notes').value = rec.notes || '';
+    
+    handleExpenseSplitMethodChange();
+    
+    document.getElementById('exp-alice-share').value = rec.member_1_share;
+    document.getElementById('exp-bob-share').value = rec.member_2_share;
+    
+    document.getElementById('expense-dialog').showModal();
+  };
+
+  window.saveExpenseRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('expense-form')) return;
+    
+    var amt = parseFloat(document.getElementById('exp-amount').value);
+    var aliceShare = parseFloat(document.getElementById('exp-alice-share').value || 0);
+    var bobShare = parseFloat(document.getElementById('exp-bob-share').value || 0);
+    
+    if (Math.abs((aliceShare + bobShare) - amt) > 0.02) {
+      alert('Split shares do not equal total expense amount');
+      return;
+    }
+    
+    var id = document.getElementById('exp-id').value;
+    var payload = {
+      date: document.getElementById('exp-date').value,
+      description: document.getElementById('exp-description').value,
+      category: document.getElementById('exp-category').value,
+      amount: amt,
+      responsibility_type: document.getElementById('exp-responsibility').value,
+      split_method: document.getElementById('exp-split-method').value,
+      member_1_share: aliceShare,
+      member_2_share: bobShare,
+      paid_by: document.getElementById('exp-paid-by').value,
+      payment_method: document.getElementById('exp-payment-method').value,
+      account: document.getElementById('exp-account').value,
+      status: document.getElementById('exp-status').value,
+      essential: document.getElementById('exp-essential').value === 'true',
+      receipt_url: document.getElementById('exp-receipt').value.trim(),
+      notes: document.getElementById('exp-notes').value
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Expenses', id, payload], function() {
+        window.showToast('Expense updated successfully.', 'success');
+        closeExpenseModal();
+        loadExpensesTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Expenses', payload], function() {
+        window.showToast('Expense created successfully.', 'success');
+        closeExpenseModal();
+        loadExpensesTable();
+      });
+    }
+  };
+
+  window.deleteExpense = function(id) {
+    if (confirm('Delete this expense?')) {
+      window.callServer('deleteRecord', ['Expenses', id], function() {
+        window.showToast('Expense deleted successfully.', 'success');
+        loadExpensesTable();
+      });
+    }
+  };
+</script>
+
+</template>
+
+<template id="temp-groceries">
+<!-- src/views/groceries.html - Reusable checklist and mobile shopping mode -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Grocery Checklist</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Maintain a master checklist and run mobile-friendly shopping trips.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="enterShoppingMode()">🛒 Mobile Shopping Mode</button>
+    <button class="btn btn-primary" onclick="openMasterItemModal()">+ Create Master Item</button>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Column: Master List Checklist -->
+  <div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; gap: 10px; flex-wrap:wrap;">
+        <h2 style="font-weight: 700;">Master Inventory</h2>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="groc-search" class="form-control" placeholder="Search items..." oninput="filterMasterList()" style="max-width:180px;">
+          <select id="groc-filter-cat" class="form-control" onchange="filterMasterList()" style="max-width:150px;"></select>
+        </div>
+      </div>
+      
+      <div class="table-wrapper" style="max-height: 50vh; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th width="40">Need</th>
+              <th>Item Name</th>
+              <th>Category</th>
+              <th>Exp. Price</th>
+              <th>History</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="grocery-master-body">
+            <!-- Master checklist rows injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Active Shopping List -->
+  <div>
+    <div class="card" style="border-left: 4px solid var(--color-groceries);">
+      <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center;">
+        <span>Active Trip</span>
+        <span id="trip-count-badge" class="badge badge-groceries">0 items</span>
+      </h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">
+        Items added to the current shopping run.
+      </p>
+      
+      <ul id="active-trip-list" style="list-style:none; display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+        <!-- Active trip items injected dynamically -->
+      </ul>
+      
+      <div style="border-top:1px solid var(--border-color); padding-top:15px; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; font-weight:600; margin-bottom:8px;">
+          <span>Expected Total:</span>
+          <span id="trip-expected-total">£0.00</span>
+        </div>
+      </div>
+      
+      <button class="btn btn-primary" onclick="completeShoppingTrip()" style="width:100%; justify-content:center;">
+        Checkout / Save Purchases
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Master Item Create/Edit Modal -->
+<dialog id="master-item-dialog" closedby="any" aria-labelledby="groc-modal-title">
+  <form id="master-item-form" onsubmit="saveMasterItem(event)">
+    <div class="dialog-header">
+      <h2 id="groc-modal-title" class="dialog-title">Create Grocery Item</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeMasterItemModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body" style="max-height: 60vh; overflow-y:auto;">
+      <input type="hidden" id="groc-m-id">
+      
+      <div class="form-group">
+        <label for="groc-m-name">Item Name</label>
+        <input type="text" id="groc-m-name" class="form-control" placeholder="e.g. Semi-Skimmed Milk" required>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-category">Category</label>
+          <select id="groc-m-category" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-store">Preferred Store</label>
+          <input type="text" id="groc-m-store" class="form-control" placeholder="e.g. Tesco, Sainsbury's">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-qty">Default Qty</label>
+          <input type="number" id="groc-m-qty" class="form-control" min="1" step="1" required>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-unit">Unit</label>
+          <input type="text" id="groc-m-unit" class="form-control" placeholder="e.g. pack, bottle, bag" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-price">Expected Unit Price (£)</label>
+          <input type="number" id="groc-m-price" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="groc-m-type">Type</label>
+          <select id="groc-m-type" class="form-control" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="groc-m-freq">Repeat Frequency</label>
+          <select id="groc-m-freq" class="form-control" required>
+            <option value="None">None</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px; margin-top:24px;">
+          <input type="checkbox" id="groc-m-essential" style="width:16px; height:16px;" checked>
+          <label for="groc-m-essential" style="margin-bottom:0; cursor:pointer;">Essential Need</label>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="groc-m-notes">Notes</label>
+        <textarea id="groc-m-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeMasterItemModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Item</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mobile Shopping Mode Fullscreen Overlay -->
+<div id="shopping-mode-overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background-color:#ffffff; z-index:999; flex-direction:column; padding:20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:15px; margin-bottom:15px;">
+    <h2 style="font-weight:700;">🛒 Shopping Run</h2>
+    <button class="btn btn-secondary" onclick="exitShoppingMode()">Back</button>
+  </div>
+  
+  <div style="display:flex; justify-content:space-between; font-size:0.95rem; margin-bottom:15px; padding: 10px 14px; background-color:#f8fafc; border-radius:8px;">
+    <div>Items: <strong id="shop-progress-text">0 / 0</strong></div>
+    <div>Spent: <strong id="shop-running-total">£0.00</strong></div>
+  </div>
+  
+  <div id="shopping-list-container" style="flex-grow:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+    <!-- Shopping checkboxes with actual price inputs -->
+  </div>
+  
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="addUnlistedItem()" style="flex:1; justify-content:center;">+ Add Unlisted Item</button>
+    <button class="btn btn-primary" onclick="checkoutShoppingTrip()" style="flex:2; justify-content:center;">Finish & Save</button>
+  </div>
+</div>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var masterList = [];
+  var activeTrip = [];
+
+  window.initGroceriesView = function() {
+    var catSelect = document.getElementById('groc-m-category');
+    var filterSelect = document.getElementById('groc-filter-cat');
+    
+    catSelect.innerHTML = '';
+    filterSelect.innerHTML = '<option value="">All Categories</option>';
+    
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Groceries') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+        
+        var optFilter = document.createElement('option');
+        optFilter.value = c.name;
+        optFilter.textContent = c.name;
+        filterSelect.appendChild(optFilter);
+      }
+    });
+    
+    loadMasterList();
+  };
+
+  function loadMasterList() {
+    window.callServer('readRecords', ['Grocery Master'], function(masterData) {
+      masterList = masterData;
+      
+      window.callServer('readRecords', ['Grocery Purchases'], function(purchasesData) {
+        // Map active trip items (Needed or Added to list status)
+        activeTrip = purchasesData.filter(function(p) {
+          return p.status === 'Needed' || p.status === 'Added to list';
+        });
+        
+        renderMasterList();
+        renderActiveTrip();
+      });
+    });
+  }
+
+  function renderMasterList() {
+    var body = document.getElementById('grocery-master-body');
+    body.innerHTML = '';
+    
+    var searchVal = document.getElementById('groc-search').value.toLowerCase();
+    var catVal = document.getElementById('groc-filter-cat').value;
+    
+    var filtered = masterList.filter(function(r) {
+      var matchesSearch = r.item_name.toLowerCase().indexOf(searchVal) !== -1;
+      var matchesCat = !catVal || r.category === catVal;
+      return matchesSearch && matchesCat;
+    });
+    
+    if (filtered.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No inventory items found.</td></tr>';
+      return;
+    }
+    
+    filtered.forEach(function(r) {
+      var tr = document.createElement('tr');
+      
+      // Check if item is already on active trip
+      var isNeeded = activeTrip.some(function(p) { return p.grocery_item_id === r.grocery_item_id; });
+      
+      var lastPurchDetails = '-';
+      if (r.last_purchased_date) {
+        lastPurchDetails = formatDisplayDate(r.last_purchased_date) + ' (' + formatGBP(r.last_actual_price) + ')';
+      }
+      
+      tr.innerHTML = `
+        <td style="text-align:center;">
+          <input type="checkbox" style="width:18px; height:18px; cursor:pointer;" ${isNeeded ? 'checked' : ''} onchange="toggleNeed('${r.grocery_item_id}', this.checked)">
+        </td>
+        <td><strong>${r.item_name}</strong> <small style="color:var(--text-muted)">${r.default_quantity}x ${r.unit}</small></td>
+        <td>${r.category}</td>
+        <td>${formatGBP(r.expected_unit_price)}</td>
+        <td style="font-size:0.8rem; color:var(--text-muted);">${lastPurchDetails}</td>
+        <td style="text-align:right;">
+          <button class="btn btn-secondary" onclick="editMasterItem('${r.grocery_item_id}')" style="padding:2px 6px; font-size:0.75rem;">Edit</button>
+        </td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  function renderActiveTrip() {
+    var list = document.getElementById('active-trip-list');
+    var badge = document.getElementById('trip-count-badge');
+    var expTotalSpan = document.getElementById('trip-expected-total');
+    
+    list.innerHTML = '';
+    badge.textContent = activeTrip.length + ' items';
+    
+    var total = 0;
+    
+    if (activeTrip.length === 0) {
+      list.innerHTML = '<li style="text-align:center; color:var(--text-muted); padding:20px;">No items on this trip yet. Check some from the master list.</li>';
+      expTotalSpan.textContent = '£0.00';
+      return;
+    }
+    
+    activeTrip.forEach(function(p) {
+      var master = masterList.find(function(m) { return m.grocery_item_id === p.grocery_item_id; });
+      var name = master ? master.item_name : p.notes || 'Unlisted Item';
+      var unit = master ? master.unit : p.unit || 'pack';
+      var qty = p.quantity || 1;
+      var price = p.expected_price || 0;
+      var itemTotal = qty * price;
+      total += itemTotal;
+      
+      var li = document.createElement('li');
+      li.style.display = 'flex';
+      li.style.justifyContent = 'space-between';
+      li.style.alignItems = 'center';
+      li.style.padding = '8px 12px';
+      li.style.backgroundColor = '#f8fafc';
+      li.style.borderRadius = '6px';
+      li.style.border = '1px solid var(--border-color)';
+      
+      li.innerHTML = `
+        <div>
+          <strong>${name}</strong>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${qty}x ${unit} @ ${formatGBP(price)}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <strong>${formatGBP(itemTotal)}</strong>
+          <button onclick="toggleNeed('${p.grocery_item_id}', false)" style="border:none; background:none; color:var(--color-bills); cursor:pointer; font-weight:bold; font-size:1.1rem; padding:0 6px;">✕</button>
+        </div>
+      `;
+      list.appendChild(li);
+    });
+    
+    expTotalSpan.textContent = formatGBP(total);
+  }
+
+  window.filterMasterList = function() {
+    renderMasterList();
+  };
+
+  window.toggleNeed = function(itemId, checked) {
+    if (checked) {
+      // Add to trip
+      var master = masterList.find(function(m) { return m.grocery_item_id === itemId; });
+      if (!master) return;
+      
+      var payload = {
+        grocery_item_id: itemId,
+        quantity: master.default_quantity,
+        unit: master.unit,
+        expected_price: master.expected_unit_price,
+        store: master.preferred_store,
+        responsibility_type: master.personal_or_shared,
+        status: 'Needed',
+        essential: master.essential
+      };
+      
+      window.callServer('createRecord', ['Grocery Purchases', payload], function() {
+        loadMasterList();
+      });
+    } else {
+      // Remove from trip (find active purchase ID and delete/softdelete)
+      var purch = activeTrip.find(function(p) { return p.grocery_item_id === itemId; });
+      if (purch) {
+        window.callServer('deleteRecord', ['Grocery Purchases', purch.purchase_id], function() {
+          loadMasterList();
+        });
+      }
+    }
+  };
+
+  window.openMasterItemModal = function() {
+    document.getElementById('master-item-form').reset();
+    document.getElementById('groc-m-id').value = '';
+    document.getElementById('master-item-dialog').showModal();
+  };
+
+  window.closeMasterItemModal = function() {
+    document.getElementById('master-item-dialog').close();
+  };
+
+  window.editMasterItem = function(id) {
+    var rec = masterList.find(function(r) { return r.grocery_item_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('groc-m-id').value = rec.grocery_item_id;
+    document.getElementById('groc-m-name').value = rec.item_name;
+    document.getElementById('groc-m-category').value = rec.category;
+    document.getElementById('groc-m-store').value = rec.preferred_store || '';
+    document.getElementById('groc-m-qty').value = rec.default_quantity;
+    document.getElementById('groc-m-unit').value = rec.unit;
+    document.getElementById('groc-m-price').value = rec.expected_unit_price;
+    document.getElementById('groc-m-type').value = rec.personal_or_shared;
+    document.getElementById('groc-m-freq').value = rec.repeat_frequency || 'None';
+    document.getElementById('groc-m-essential').checked = rec.essential === true || rec.essential === 'TRUE' || rec.essential === 1;
+    document.getElementById('groc-m-notes').value = rec.notes || '';
+    
+    document.getElementById('master-item-dialog').showModal();
+  };
+
+  window.saveMasterItem = function(e) {
+    e.preventDefault();
+    if (!validateForm('master-item-form')) return;
+    
+    var id = document.getElementById('groc-m-id').value;
+    var payload = {
+      item_name: document.getElementById('groc-m-name').value,
+      category: document.getElementById('groc-m-category').value,
+      preferred_store: document.getElementById('groc-m-store').value,
+      default_quantity: parseInt(document.getElementById('groc-m-qty').value),
+      unit: document.getElementById('groc-m-unit').value,
+      expected_unit_price: parseFloat(document.getElementById('groc-m-price').value),
+      personal_or_shared: document.getElementById('groc-m-type').value,
+      repeat_frequency: document.getElementById('groc-m-freq').value,
+      essential: document.getElementById('groc-m-essential').checked,
+      notes: document.getElementById('groc-m-notes').value,
+      active: true
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Grocery Master', id, payload], function() {
+        window.showToast('Master item updated.', 'success');
+        closeMasterItemModal();
+        loadMasterList();
+      });
+    } else {
+      window.callServer('createRecord', ['Grocery Master', payload], function() {
+        window.showToast('Master item created.', 'success');
+        closeMasterItemModal();
+        loadMasterList();
+      });
+    }
+  };
+
+  // --- Mobile Shopping Mode Logic ---
+  var shoppingItems = [];
+
+  window.enterShoppingMode = function() {
+    if (activeTrip.length === 0) {
+      alert('Add items to active trip before entering shopping mode.');
+      return;
+    }
+    
+    // Copy active trip into shopping state
+    shoppingItems = activeTrip.map(function(p) {
+      var master = masterList.find(function(m) { return m.grocery_item_id === p.grocery_item_id; });
+      return {
+        purchase_id: p.purchase_id,
+        grocery_item_id: p.grocery_item_id,
+        name: master ? master.item_name : p.notes || 'Unlisted Item',
+        quantity: p.quantity,
+        unit: p.unit,
+        expected_price: p.expected_price,
+        actual_price: p.expected_price, // default actual to expected
+        purchased: false,
+        essential: p.essential,
+        store: p.store || 'Tesco',
+        responsibility_type: p.responsibility_type || 'Shared'
+      };
+    });
+    
+    renderShoppingList();
+    document.getElementById('shopping-mode-overlay').style.display = 'flex';
+  };
+
+  window.exitShoppingMode = function() {
+    document.getElementById('shopping-mode-overlay').style.display = 'none';
+  };
+
+  function renderShoppingList() {
+    var container = document.getElementById('shopping-list-container');
+    container.innerHTML = '';
+    
+    var purchasedCount = 0;
+    var runningTotal = 0;
+    
+    shoppingItems.forEach(function(item, idx) {
+      if (item.purchased) {
+        purchasedCount++;
+        runningTotal += item.actual_price * item.quantity;
+      }
+      
+      var card = document.createElement('div');
+      card.style.padding = '14px';
+      card.style.border = '1px solid var(--border-color)';
+      card.style.borderRadius = '8px';
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.gap = '10px';
+      card.style.backgroundColor = item.purchased ? '#f0fdf4' : '#ffffff'; // light green if purchased
+      if (item.purchased) card.style.borderColor = '#bbf7d0';
+      
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label style="display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" style="width:22px; height:22px;" ${item.purchased ? 'checked' : ''} onchange="toggleShoppingItem(${idx}, this.checked)">
+            <span style="${item.purchased ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${item.name}</span>
+          </label>
+          <span style="font-size:0.8rem; color:var(--text-muted);">${item.quantity}x ${item.unit}</span>
+        </div>
+        
+        <div style="display:${item.purchased ? 'flex' : 'none'}; gap:10px; align-items:center;">
+          <div style="flex:1;">
+            <label style="font-size:0.75rem; color:var(--text-muted);">Actual Price Per Unit (£)</label>
+            <input type="number" step="0.01" class="form-control" value="${item.actual_price}" onchange="updateShoppingPrice(${idx}, this.value)" style="padding:6px 10px;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.75rem; color:var(--text-muted);">Store Purchased</label>
+            <select class="form-control" onchange="updateShoppingStore(${idx}, this.value)" style="padding:6px 10px;">
+              <option value="Tesco" ${item.store === 'Tesco' ? 'selected' : ''}>Tesco</option>
+              <option value="Sainsburys" ${item.store === 'Sainsburys' ? 'selected' : ''}>Sainsbury's</option>
+              <option value="Asda" ${item.store === 'Asda' ? 'selected' : ''}>Asda</option>
+              <option value="Aldi" ${item.store === 'Aldi' ? 'selected' : ''}>Aldi</option>
+              <option value="Lidl" ${item.store === 'Lidl' ? 'selected' : ''}>Lidl</option>
+              <option value="Waitrose" ${item.store === 'Waitrose' ? 'selected' : ''}>Waitrose</option>
+            </select>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+    
+    document.getElementById('shop-progress-text').textContent = purchasedCount + ' / ' + shoppingItems.length;
+    document.getElementById('shop-running-total').textContent = formatGBP(runningTotal);
+  }
+
+  window.toggleShoppingItem = function(idx, checked) {
+    shoppingItems[idx].purchased = checked;
+    renderShoppingList();
+  };
+
+  window.updateShoppingPrice = function(idx, val) {
+    shoppingItems[idx].actual_price = parseFloat(val) || 0;
+    renderShoppingList();
+  };
+
+  window.updateShoppingStore = function(idx, val) {
+    shoppingItems[idx].store = val;
+  };
+
+  window.addUnlistedItem = function() {
+    var name = prompt('Enter unlisted item name:');
+    if (!name) return;
+    
+    shoppingItems.push({
+      purchase_id: 'transient_' + Math.random().toString(36).substr(2, 9),
+      grocery_item_id: '',
+      name: name,
+      quantity: 1,
+      unit: 'item',
+      expected_price: 1.00,
+      actual_price: 1.00,
+      purchased: true, // Auto check
+      essential: true,
+      store: 'Tesco',
+      responsibility_type: 'Shared'
+    });
+    
+    renderShoppingList();
+  };
+
+  window.checkoutShoppingTrip = function() {
+    var checkedItems = shoppingItems.filter(function(item) { return item.purchased; });
+    if (checkedItems.length === 0) {
+      alert('Mark at least one item as purchased before completing.');
+      return;
+    }
+    
+    if (confirm('Complete trip and save purchases? This will write transactions to Sheets.')) {
+      showSpinner();
+      
+      var tripId = 'trip_' + new Date().toISOString().substring(0, 10) + '_' + Math.random().toString(36).substr(2, 5);
+      var todayStr = new Date().toISOString().substring(0, 10);
+      
+      var completedCount = 0;
+      
+      var saveNext = function(idx) {
+        if (idx >= shoppingItems.length) {
+          hideSpinner();
+          window.showToast('Shopping trip recorded successfully.', 'success');
+          exitShoppingMode();
+          loadMasterList();
+          return;
+        }
+        
+        var item = shoppingItems[idx];
+        
+        if (!item.purchased) {
+          // If not purchased, leave it as Needed/Added to list, or do nothing.
+          saveNext(idx + 1);
+          return;
+        }
+        
+        var payload = {
+          shopping_list_id: tripId,
+          actual_purchase_date: todayStr,
+          actual_price: item.actual_price,
+          store: item.store,
+          paid_by: 'mem_alice', // For simplicity, default to Alice (or prompt user)
+          status: 'Purchased'
+        };
+        
+        if (item.purchase_id.indexOf('transient_') === -1) {
+          // Update existing needed purchase to Purchased
+          window.callServer('updateRecord', ['Grocery Purchases', item.purchase_id, payload], function() {
+            // Also update master item last purchase specs
+            if (item.grocery_item_id) {
+              window.callServer('updateRecord', ['Grocery Master', item.grocery_item_id, {
+                last_purchased_date: todayStr,
+                last_actual_price: item.actual_price
+              }], function() {
+                saveNext(idx + 1);
+              });
+            } else {
+              saveNext(idx + 1);
+            }
+          });
+        } else {
+          // Insert unlisted item as a new purchase record directly
+          var newRecord = {
+            grocery_item_id: '',
+            shopping_list_id: tripId,
+            actual_purchase_date: todayStr,
+            quantity: item.quantity,
+            unit: item.unit,
+            expected_price: item.expected_price,
+            actual_price: item.actual_price,
+            store: item.store,
+            paid_by: 'mem_alice',
+            responsibility_type: 'Shared',
+            status: 'Purchased',
+            essential: item.essential,
+            notes: item.name
+          };
+          window.callServer('createRecord', ['Grocery Purchases', newRecord], function() {
+            saveNext(idx + 1);
+          });
+        }
+      };
+      
+      saveNext(0);
+    }
+  };
+</script>
+
+</template>
+
+<template id="temp-income">
+<!-- src/views/income.html - Income management grid and CRUD -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Income Tracking</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track expected salaries, freelance payouts, and other cash inflows.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openIncomeModal()">+ Add Expected Income</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="income-table">
+      <thead>
+        <tr>
+          <th>Person</th>
+          <th>Source</th>
+          <th>Expected Date</th>
+          <th>Expected Amount</th>
+          <th>Status</th>
+          <th>Received Details</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="income-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="income-dialog" closedby="any" aria-labelledby="inc-dialog-title">
+  <form id="income-form" onsubmit="saveIncomeRecord(event)">
+    <div class="dialog-header">
+      <h2 id="inc-dialog-title" class="dialog-title">Add Expected Income</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeIncomeModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="inc-id">
+      
+      <div class="form-group">
+        <label for="inc-person">Household Member</label>
+        <select id="inc-person" class="form-control" required></select>
+      </div>
+      
+      <div class="form-group">
+        <label for="inc-source">Income Source</label>
+        <input type="text" id="inc-source" class="form-control" placeholder="e.g. Salary, Dividend, Freelance" required>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inc-expected-date">Expected Date</label>
+          <input type="date" id="inc-expected-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="inc-expected-amount">Expected Amount (£)</label>
+          <input type="number" id="inc-expected-amount" class="form-control" min="0" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inc-frequency">Frequency</label>
+          <select id="inc-frequency" class="form-control">
+            <option value="One-off">One-off</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Fortnightly">Fortnightly</option>
+            <option value="Four-weekly">Four-weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="inc-account">Receiving Account</label>
+          <select id="inc-account" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="inc-recurring" style="width:16px; height:16px;">
+        <label for="inc-recurring" style="margin-bottom:0; cursor:pointer;">Recurring transaction template</label>
+      </div>
+
+      <div class="form-group">
+        <label for="inc-notes">Notes</label>
+        <textarea id="inc-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeIncomeModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Income</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mark Received Dialog -->
+<dialog id="received-dialog" closedby="any" aria-labelledby="rec-dialog-title">
+  <form id="received-form" onsubmit="submitMarkReceived(event)">
+    <div class="dialog-header">
+      <h2 id="rec-dialog-title" class="dialog-title">Mark Income as Received</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeReceivedModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="rec-id">
+      
+      <div class="form-group">
+        <label for="rec-date">Actual Received Date</label>
+        <input type="date" id="rec-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="rec-amount">Actual Received Amount (£)</label>
+        <input type="number" id="rec-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeReceivedModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Confirm Received</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // Polyfill / click-outside logic for <dialog> light dismiss
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var incomeRecords = [];
+
+  window.initIncomeView = function() {
+    // Populate form selects
+    var personSelect = document.getElementById('inc-person');
+    var accountSelect = document.getElementById('inc-account');
+    
+    personSelect.innerHTML = '';
+    window.GLOBAL_STATE.members.forEach(function(m) {
+      if (m.member_id === 'mem_shared') return; // Income is usually personal
+      var opt = document.createElement('option');
+      opt.value = m.member_id;
+      opt.textContent = m.name;
+      personSelect.appendChild(opt);
+    });
+    
+    accountSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      if (a.account_type.indexOf('Savings') === -1 && a.account_type.indexOf('Credit') === -1) {
+        var opt = document.createElement('option');
+        opt.value = a.account_id;
+        opt.textContent = a.account_name;
+        accountSelect.appendChild(opt);
+      }
+    });
+    
+    loadIncomeTable();
+  };
+
+  function loadIncomeTable() {
+    window.callServer('readRecords', ['Income'], function(data) {
+      incomeRecords = data;
+      var body = document.getElementById('income-table-body');
+      body.innerHTML = '';
+      
+      // Filter to current month
+      var filtered = data.filter(function(r) {
+        var mStr = r.expected_date ? r.expected_date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No income records for this month.</td></tr>';
+        return;
+      }
+      
+      // Sort by date
+      filtered.sort(function(a, b) { return a.expected_date.localeCompare(b.expected_date); });
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var member = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.person; });
+        var memberName = member ? member.name : 'Unknown';
+        var memberColor = member ? member.colour : '#ccc';
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Received') badgeClass = 'badge badge-income';
+        else if (r.status === 'Delayed') badgeClass = 'badge badge-alert';
+        else if (r.status === 'Missed') badgeClass = 'badge badge-bills';
+        
+        var recDetails = '-';
+        if (r.status === 'Received') {
+          recDetails = '<strong>' + formatGBP(r.actual_amount) + '</strong> on ' + formatDisplayDate(r.actual_received_date);
+        }
+        
+        tr.innerHTML = `
+          <td><span style="border-left: 3px solid ${memberColor}; padding-left: 8px; font-weight:600;">${memberName}</span></td>
+          <td><strong>${r.income_source}</strong>${r.recurring ? ' <span class="badge badge-muted" style="font-size:0.6rem; padding: 2px 6px;">♻</span>' : ''}</td>
+          <td>${formatDisplayDate(r.expected_date)}</td>
+          <td>${formatGBP(r.expected_amount)}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td>${recDetails}</td>
+          <td style="text-align: right; display:flex; justify-content: flex-end; gap: 8px;">
+            ${r.status !== 'Received' ? `<button class="btn btn-secondary" onclick="markAsReceived('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">✓ Mark Received</button>` : ''}
+            <button class="btn btn-secondary" onclick="editIncome('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteIncome('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openIncomeModal = function() {
+    document.getElementById('income-form').reset();
+    document.getElementById('inc-id').value = '';
+    document.getElementById('inc-expected-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('inc-dialog').showModal();
+  };
+
+  window.closeIncomeModal = function() {
+    document.getElementById('inc-dialog').close();
+  };
+
+  window.editIncome = function(id) {
+    var rec = incomeRecords.find(function(r) { return r.income_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('inc-id').value = rec.income_id;
+    document.getElementById('inc-person').value = rec.person;
+    document.getElementById('inc-source').value = rec.income_source;
+    document.getElementById('inc-expected-date').value = rec.expected_date;
+    document.getElementById('inc-expected-amount').value = rec.expected_amount;
+    document.getElementById('inc-frequency').value = rec.frequency || 'One-off';
+    document.getElementById('inc-account').value = rec.receiving_account || '';
+    document.getElementById('inc-recurring').checked = rec.recurring === true || rec.recurring === 'TRUE' || rec.recurring === 1;
+    document.getElementById('inc-notes').value = rec.notes || '';
+    
+    document.getElementById('inc-dialog').showModal();
+  };
+
+  window.saveIncomeRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('income-form')) return;
+    
+    var id = document.getElementById('inc-id').value;
+    var payload = {
+      person: document.getElementById('inc-person').value,
+      income_source: document.getElementById('inc-source').value,
+      expected_date: document.getElementById('inc-expected-date').value,
+      expected_amount: parseFloat(document.getElementById('inc-expected-amount').value),
+      frequency: document.getElementById('inc-frequency').value,
+      receiving_account: document.getElementById('inc-account').value,
+      recurring: document.getElementById('inc-recurring').checked,
+      notes: document.getElementById('inc-notes').value,
+      status: id ? undefined : 'Expected' // status is Expected on create
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Income', id, payload], function() {
+        window.showToast('Income updated successfully.', 'success');
+        closeIncomeModal();
+        loadIncomeTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Income', payload], function() {
+        window.showToast('Income created successfully.', 'success');
+        closeIncomeModal();
+        loadIncomeTable();
+      });
+    }
+  };
+
+  window.deleteIncome = function(id) {
+    if (confirm('Delete this income record?')) {
+      window.callServer('deleteRecord', ['Income', id], function() {
+        window.showToast('Income deleted successfully.', 'success');
+        loadIncomeTable();
+      });
+    }
+  };
+
+  window.markAsReceived = function(id) {
+    var rec = incomeRecords.find(function(r) { return r.income_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('rec-id').value = id;
+    document.getElementById('rec-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('rec-amount').value = rec.expected_amount;
+    
+    document.getElementById('received-dialog').showModal();
+  };
+
+  window.closeReceivedModal = function() {
+    document.getElementById('received-dialog').close();
+  };
+
+  window.submitMarkReceived = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('rec-id').value;
+    var payload = {
+      status: 'Received',
+      actual_received_date: document.getElementById('rec-date').value,
+      actual_amount: parseFloat(document.getElementById('rec-amount').value)
+    };
+    
+    window.callServer('updateRecord', ['Income', id, payload], function() {
+      window.showToast('Income marked as received.', 'success');
+      closeReceivedModal();
+      loadIncomeTable();
+    });
+  };
+</script>
+
+</template>
+
+<template id="temp-reports">
+<!-- src/views/reports.html - Comparison reports and category breakdowns -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Financial Reports</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Compare monthly performance and view category spending charts.</p>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <label for="rep-compare-month" style="font-size:0.85rem; font-weight:600; color:var(--text-muted);">Compare With:</label>
+    <select id="rep-compare-month" class="form-control" onchange="runComparison()" style="max-width:150px; padding:6px 12px;"></select>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Side: Table Comparison -->
+  <div class="card" style="grid-column: span 2;">
+    <h2 style="font-weight:700; margin-bottom:20px;">Month-on-Month Performance</h2>
+    
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Financial Metric</th>
+            <th id="th-prev-month">Previous Month</th>
+            <th id="th-curr-month">Current Month</th>
+            <th>Numeric Difference</th>
+            <th>Percentage Change</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-table-body">
+          <!-- Injected dynamically -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  var historicalReviews = [];
+
+  window.initReportsView = function() {
+    // Fetch month-end reviews to get prior closed months
+    window.callServer('readRecords', ['Month-End Reviews'], function(reviews) {
+      historicalReviews = reviews;
+      
+      // Populate select selector with prior months where reviews exist
+      var sel = document.getElementById('rep-compare-month');
+      sel.innerHTML = '';
+      
+      // Add default "Previous Month" (immediate offset)
+      var curr = window.GLOBAL_STATE.currentMonth;
+      var parts = curr.split('-');
+      var prevDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 2, 1);
+      var prevMonthStr = prevDate.toISOString().substring(0, 7);
+      
+      var optDefault = document.createElement('option');
+      optDefault.value = prevMonthStr;
+      optDefault.textContent = 'Previous Month (' + prevMonthStr + ')';
+      sel.appendChild(optDefault);
+      
+      // Add others
+      reviews.forEach(function(r) {
+        if (r.month === curr || r.month === prevMonthStr) return;
+        var opt = document.createElement('option');
+        opt.value = r.month;
+        opt.textContent = r.month;
+        sel.appendChild(opt);
+      });
+      
+      runComparison();
+    });
+  };
+
+  window.runComparison = function() {
+    var currMonth = window.GLOBAL_STATE.currentMonth;
+    var compareMonth = document.getElementById('rep-compare-month').value;
+    
+    document.getElementById('th-curr-month').textContent = currMonth;
+    document.getElementById('th-prev-month').textContent = compareMonth;
+    
+    // Fetch metrics for both months
+    window.callServer('getDashboardData', [currMonth], function(currData) {
+      window.callServer('getDashboardData', [compareMonth], function(prevData) {
+        renderComparisonTable(currData, prevData);
+      });
+    });
+  };
+
+  function renderComparisonTable(curr, prev) {
+    var tbody = document.getElementById('comparison-table-body');
+    tbody.innerHTML = '';
+    
+    // Define comparison rows
+    var rows = [
+      { label: 'Expected Income', currVal: curr.incomeExpected, prevVal: prev.incomeExpected, higherIsGood: true },
+      { label: 'Received Income', currVal: curr.incomeReceived, prevVal: prev.incomeReceived, higherIsGood: true },
+      { label: 'Fixed Bills Paid/Committed', currVal: curr.upcomingBills + (curr.totalAlreadyPaid - curr.groceryActual - curr.savingsPaid - curr.debtPaid), prevVal: prev.upcomingBills + (prev.totalAlreadyPaid - prev.groceryActual - prev.savingsPaid - prev.debtPaid), higherIsGood: false },
+      { label: 'Grocery Purchases', currVal: curr.groceryActual, prevVal: prev.groceryActual, higherIsGood: false },
+      { label: 'Personal Spending', currVal: curr.personalAlice + curr.personalBob, prevVal: prev.personalAlice + prev.personalBob, higherIsGood: false },
+      { label: 'Shared Spending', currVal: curr.sharedSpendingTotal, prevVal: prev.sharedSpendingTotal, higherIsGood: false },
+      { label: 'Savings Contributions', currVal: curr.savingsPaid, prevVal: prev.savingsPaid, higherIsGood: true },
+      { label: 'Debt Payments Paid', currVal: curr.debtPaid, prevVal: prev.debtPaid, higherIsGood: true },
+      { label: 'Total Actual Spending', currVal: curr.totalAlreadyPaid, prevVal: prev.totalAlreadyPaid, higherIsGood: false },
+      { label: 'Remaining Monthly Remainder', currVal: curr.remainingMonthlyBalance, prevVal: prev.remainingMonthlyBalance, higherIsGood: true }
+    ];
+    
+    rows.forEach(function(row) {
+      var diff = row.currVal - row.prevVal;
+      
+      // Handle division by zero safely
+      var pct = 0;
+      if (row.prevVal !== 0) {
+        pct = (diff / row.prevVal) * 100;
+      } else if (diff !== 0) {
+        pct = 100; // Infinity placeholder
+      }
+      
+      var diffText = formatGBP(Math.abs(diff));
+      var diffColor = 'var(--text-primary)';
+      var arrow = '';
+      
+      if (diff > 0.01) {
+        arrow = '▲';
+        diffColor = row.higherIsGood ? 'var(--color-income)' : 'var(--color-bills)';
+      } else if (diff < -0.01) {
+        arrow = '▼';
+        diffColor = row.higherIsGood ? 'var(--color-bills)' : 'var(--color-income)';
+      } else {
+        diffText = '£0.00';
+      }
+      
+      var pctText = pct === 100 && row.prevVal === 0 ? 'New' : pct.toFixed(1) + '%';
+      
+      var tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${row.label}</strong></td>
+        <td>${formatGBP(row.prevVal)}</td>
+        <td>${formatGBP(row.currVal)}</td>
+        <td style="color:${diffColor}; font-weight:700;">${arrow} ${diffText}</td>
+        <td style="color:${diffColor}; font-weight:700;">${pctText}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+</script>
+
+</template>
+
+<template id="temp-review">
+<!-- src/views/review.html - Guided month-end review wizard -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Month-End Review</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Guided step-by-step checklist to finalize the month and roll forward budgets.</p>
+  </div>
+</div>
+
+<div class="card" id="review-wizard-card">
+  <!-- Step 1: Warnings and Unresolved Items -->
+  <div id="step-1" class="wizard-step">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-alert); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">1</span>
+      Resolve Outstanding Items
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Before closing the month, ensure all transactions are marked received, paid, or cancelled.
+    </p>
+    
+    <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:30px;">
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Unreceived Income:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Expected income items still waiting confirmation.</div>
+        </div>
+        <span id="warn-income" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Unpaid Bills:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Direct debits or invoices not yet marked paid.</div>
+        </div>
+        <span id="warn-bills" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Committed Expenses:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Planned or committed charges not marked paid.</div>
+        </div>
+        <span id="warn-expenses" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Incomplete Groceries:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Grocery checklist items still marked needed or added to list.</div>
+        </div>
+        <span id="warn-groceries" class="badge">Checking...</span>
+      </div>
+    </div>
+    
+    <button class="btn btn-primary" onclick="goToStep(2)" style="width:100%; justify-content:center;">
+      Proceed to Financial Verification
+    </button>
+  </div>
+
+  <!-- Step 2: Financial Aggregates -->
+  <div id="step-2" class="wizard-step" style="display:none;">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-expenses); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">2</span>
+      Review Monthly Totals
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Verify the calculated summaries. Rollover amounts will be carried forward automatically.
+    </p>
+    
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; font-size:0.95rem;">
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">TOTAL INCOME</div>
+        <strong id="rev-total-income" style="font-size:1.4rem; color:var(--color-income);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">ACTUAL SPENDING</div>
+        <strong id="rev-total-spending" style="font-size:1.4rem; color:var(--color-bills);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">TOTAL SAVINGS</div>
+        <strong id="rev-total-savings" style="font-size:1.4rem; color:var(--color-savings);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">CLOSING BALANCE</div>
+        <strong id="rev-closing-balance" style="font-size:1.4rem;">£0.00</strong>
+      </div>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-secondary" onclick="goToStep(1)" style="flex:1; justify-content:center;">Back</button>
+      <button class="btn btn-primary" onclick="goToStep(3)" style="flex:2; justify-content:center;">Continue to Closure</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Closing Notes and Lock -->
+  <div id="step-3" class="wizard-step" style="display:none;">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-income); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">3</span>
+      Complete Month-End Closure
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Save a monthly snapshot. Budgets with rollover enabled will automatically transfer remaining balances.
+    </p>
+    
+    <div class="form-group">
+      <label for="rev-notes">Lessons & Notes for this Month</label>
+      <textarea id="rev-notes" class="form-control" rows="4" placeholder="How did you perform this month? Any unexpected bills?"></textarea>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-secondary" onclick="goToStep(2)" style="flex:1; justify-content:center;">Back</button>
+      <button class="btn btn-primary" onclick="finalizeReview()" style="flex:2; justify-content:center;">Finalize Month & Roll Budgets</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var reviewMetrics = {};
+
+  window.initReviewView = function() {
+    goToStep(1);
+    loadReviewWarnings();
+  };
+
+  function loadReviewWarnings() {
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    window.callServer('getMonthEndReviewStatus', [monthStr], function(data) {
+      reviewMetrics = data;
+      
+      // Update warning badges
+      updateBadge('warn-income', data.unresolvedIncomeCount, 'unreceived');
+      updateBadge('warn-bills', data.unresolvedBillsCount, 'unpaid');
+      updateBadge('warn-expenses', data.unresolvedExpensesCount, 'unpaid');
+      updateBadge('warn-groceries', data.unresolvedGroceriesCount, 'incomplete');
+      
+      // Populate step 2 metrics
+      document.getElementById('rev-total-income').textContent = formatGBP(data.totalBudgeted); // using expected/budgeted income
+      document.getElementById('rev-total-spending').textContent = formatGBP(data.totalActualSpending);
+      document.getElementById('rev-total-savings').textContent = formatGBP(data.totalCommitted); // savings mock total or custom
+      
+      // Closing balance = income - spending
+      var closeBal = data.totalBudgeted - data.totalActualSpending;
+      document.getElementById('rev-closing-balance').textContent = formatGBP(closeBal);
+      reviewMetrics.closing_balance = closeBal;
+    });
+  }
+
+  function updateBadge(id, count, term) {
+    var badge = document.getElementById(id);
+    badge.className = 'badge';
+    if (count === 0) {
+      badge.className += ' badge-income';
+      badge.textContent = 'All Clear ✓';
+    } else {
+      badge.className += ' badge-bills';
+      badge.textContent = count + ' ' + term;
+    }
+  }
+
+  window.goToStep = function(stepNum) {
+    var steps = document.querySelectorAll('.wizard-step');
+    steps.forEach(function(s) { s.style.display = 'none'; });
+    document.getElementById('step-' + stepNum).style.display = 'block';
+  };
+
+  window.finalizeReview = function() {
+    if (confirm('Lock this month and roll forward budgets? This will write a permanent snapshot to your sheets.')) {
+      var monthStr = window.GLOBAL_STATE.currentMonth;
+      var notes = document.getElementById('rev-notes').value.trim();
+      
+      var payload = {
+        month: monthStr,
+        review_date: new Date().toISOString().substring(0, 10),
+        total_income: reviewMetrics.totalBudgeted || 0,
+        total_actual_spending: reviewMetrics.totalActualSpending || 0,
+        total_committed: reviewMetrics.totalCommitted || 0,
+        total_savings: 0, // customized mappings if needed
+        total_debt_payments: 0,
+        closing_balance: reviewMetrics.closing_balance || 0,
+        overspending_categories: '',
+        missing_items_resolved: reviewMetrics.unresolvedBillsCount === 0 && reviewMetrics.unresolvedIncomeCount === 0,
+        notes: notes,
+        month_status: 'Reviewed'
+      };
+      
+      window.callServer('closeMonthEnd', [payload], function() {
+        window.showToast('Month finalized and budgets rolled forward.', 'success');
+        window.location.hash = '#dashboard';
+      }, function(err) {
+        window.showToast('Error closing month: ' + err, 'error');
+      });
+    }
+  };
+</script>
+
+</template>
+
+<template id="temp-savings_debts">
+<!-- src/views/savings_debts.html - Sinking funds and debt registers -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Savings & Debts</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track savings sinking funds and manage credit cards, overdrafts, and loans.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="openSavingsModal()">+ Savings Contribution</button>
+    <button class="btn btn-primary" onclick="openDebtModal()">+ Add Debt Account</button>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Side: Savings Goals / Sinking Funds -->
+  <div>
+    <div class="card" style="border-left:4px solid var(--color-savings);">
+      <h2 style="font-weight:700; margin-bottom:20px;">Sinking Funds</h2>
+      
+      <div id="savings-goals-container" style="display:flex; flex-direction:column; gap:16px; margin-bottom:30px;">
+        <!-- Goals progress bars injected here -->
+      </div>
+      
+      <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:12px;">Recent Savings Actions</h3>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Goal/Fund</th>
+              <th>Amount</th>
+              <th>Paid By</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="savings-table-body">
+            <!-- Savings transactions injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Debt Amortization Register -->
+  <div>
+    <div class="card" style="border-left:4px solid var(--color-debts);">
+      <h2 style="font-weight:700; margin-bottom:20px;">Active Debts</h2>
+      
+      <div id="debts-container" style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Active debt cards injected here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Savings Contribution Dialog -->
+<dialog id="savings-dialog" closedby="any" aria-labelledby="sav-dialog-title">
+  <form id="savings-form" onsubmit="saveSavingsRecord(event)">
+    <div class="dialog-header">
+      <h2 id="sav-dialog-title" class="dialog-title">Add Savings Contribution</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeSavingsModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body">
+      <input type="hidden" id="sav-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-date">Date</label>
+          <input type="date" id="sav-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="sav-goal">Sinking Fund Goal</label>
+          <select id="sav-goal" class="form-control" required>
+            <option value="Emergency fund">Emergency Fund</option>
+            <option value="Car">Car Fund</option>
+            <option value="Travel">Travel/Holiday</option>
+            <option value="Annual bills">Annual Bills</option>
+            <option value="Home">Home Improvement</option>
+            <option value="Celebrations">Celebrations & Gifts</option>
+            <option value="Other">Other Sinking Fund</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-amount">Amount (£)</label>
+          <input type="number" id="sav-amount" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="sav-paid-by">Paid By</label>
+          <select id="sav-paid-by" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-account">Source Account</label>
+          <select id="sav-account" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="sav-status">Status</label>
+          <select id="sav-status" class="form-control" required>
+            <option value="Paid">Paid</option>
+            <option value="Committed">Committed</option>
+            <option value="Planned">Planned</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="sav-notes">Notes</label>
+        <textarea id="sav-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeSavingsModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Saving</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Debt CRUD Dialog -->
+<dialog id="debt-dialog" closedby="any" aria-labelledby="debt-dialog-title">
+  <form id="debt-form" onsubmit="saveDebtRecord(event)">
+    <div class="dialog-header">
+      <h2 id="debt-dialog-title" class="dialog-title">Add Debt Account</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeDebtModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body" style="max-height: 60vh; overflow-y:auto;">
+      <input type="hidden" id="debt-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-name">Debt Name</label>
+          <input type="text" id="debt-name" class="form-control" placeholder="e.g. Barclays Credit Card" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-type">Debt Type</label>
+          <select id="debt-type" class="form-control" required>
+            <option value="Credit card">Credit Card</option>
+            <option value="Overdraft">Overdraft</option>
+            <option value="Personal loan">Personal Loan</option>
+            <option value="Car finance">Car Finance</option>
+            <option value="Other">Other Debt</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-owner">Owner</label>
+          <select id="debt-owner" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="debt-rate">Interest Rate (% APR)</label>
+          <input type="number" id="debt-rate" class="form-control" min="0" max="100" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-opening">Opening Balance (£)</label>
+          <input type="number" id="debt-opening" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-current">Current Balance (£)</label>
+          <input type="number" id="debt-current" class="form-control" min="0" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-min-pay">Minimum Monthly Payment (£)</label>
+          <input type="number" id="debt-min-pay" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-due">Next Payment Due Date</label>
+          <input type="date" id="debt-due" class="form-control" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-planned">Planned Payment This Month (£)</label>
+          <input type="number" id="debt-planned" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-pay-account">Payment Source Account</label>
+          <select id="debt-pay-account" class="form-control" required></select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="debt-notes">Notes</label>
+        <textarea id="debt-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeDebtModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Debt</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Debt Record Payment Dialog -->
+<dialog id="debt-pay-dialog" closedby="any" aria-labelledby="debt-pay-title">
+  <form id="debt-pay-form" onsubmit="submitDebtPayment(event)">
+    <div class="dialog-header">
+      <h2 id="debt-pay-title" class="dialog-title">Record Debt Payment</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeDebtPayModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body">
+      <input type="hidden" id="debt-pay-id">
+      <div class="form-group">
+        <label for="debt-pay-amount">Amount Paid (£)</label>
+        <input type="number" id="debt-pay-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label for="debt-pay-date">Payment Date</label>
+        <input type="date" id="debt-pay-date" class="form-control" required>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeDebtPayModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Submit Payment</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var savingsRecords = [];
+  var debtRecords = [];
+
+  window.initSavingsDebtsView = function() {
+    var p1 = document.getElementById('sav-paid-by');
+    var p2 = document.getElementById('debt-owner');
+    var a1 = document.getElementById('sav-account');
+    var a2 = document.getElementById('debt-pay-account');
+    
+    p1.innerHTML = '';
+    p2.innerHTML = '';
+    window.GLOBAL_STATE.members.forEach(function(m) {
+      if (m.member_id === 'mem_shared') return;
+      var opt1 = document.createElement('option');
+      opt1.value = m.member_id;
+      opt1.textContent = m.name;
+      p1.appendChild(opt1);
+      
+      var opt2 = document.createElement('option');
+      opt2.value = m.member_id;
+      opt2.textContent = m.name;
+      p2.appendChild(opt2);
+    });
+    
+    a1.innerHTML = '';
+    a2.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt1 = document.createElement('option');
+      opt1.value = a.account_id;
+      opt1.textContent = a.account_name;
+      a1.appendChild(opt1);
+      
+      var opt2 = document.createElement('option');
+      opt2.value = a.account_id;
+      opt2.textContent = a.account_name;
+      a2.appendChild(opt2);
+    });
+    
+    loadSavingsAndDebts();
+  };
+
+  function loadSavingsAndDebts() {
+    window.callServer('readRecords', ['Savings'], function(savingsData) {
+      savingsRecords = savingsData;
+      
+      window.callServer('readRecords', ['Debts'], function(debtData) {
+        debtRecords = debtData;
+        
+        renderSavingsView();
+        renderDebtsView();
+      });
+    });
+  }
+
+  function renderSavingsView() {
+    // 1. Calculate and render goals progress
+    var goalsMap = {
+      'Emergency fund': { target: 10000, current: 0 },
+      'Car': { target: 3000, current: 0 },
+      'Travel': { target: 2000, current: 0 },
+      'Annual bills': { target: 1500, current: 0 },
+      'Home': { target: 5000, current: 0 },
+      'Celebrations': { target: 1000, current: 0 }
+    };
+    
+    // Accumulate all paid savings transactions
+    savingsRecords.forEach(function(r) {
+      if (r.status === 'Paid' && goalsMap[r.goal_or_fund]) {
+        goalsMap[r.goal_or_fund].current += parseFloat(r.actual_amount || 0);
+      }
+    });
+    
+    var goalsContainer = document.getElementById('savings-goals-container');
+    goalsContainer.innerHTML = '';
+    
+    for (var goal in goalsMap) {
+      var item = goalsMap[goal];
+      var pct = Math.min(100, (item.current / item.target) * 100);
+      
+      var card = document.createElement('div');
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; margin-bottom:6px;">
+          <span>${goal}</span>
+          <span style="color:var(--text-muted);">${formatGBP(item.current)} of ${formatGBP(item.target)}</span>
+        </div>
+        <div class="progress-track" style="height:10px;">
+          <div class="progress-bar" style="width:${pct}%; background-color:var(--color-savings);"></div>
+        </div>
+      `;
+      goalsContainer.appendChild(card);
+    }
+    
+    // 2. Render recent transactions table (current month)
+    var tbody = document.getElementById('savings-table-body');
+    tbody.innerHTML = '';
+    
+    var currentMonth = window.GLOBAL_STATE.currentMonth;
+    var filtered = savingsRecords.filter(function(r) {
+      return r.date && r.date.substring(0, 7) === currentMonth;
+    });
+    
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No savings contributions this month.</td></tr>';
+      return;
+    }
+    
+    filtered.sort(function(a,b) { return b.date.localeCompare(a.date); });
+    
+    filtered.forEach(function(r) {
+      var tr = document.createElement('tr');
+      var paidBy = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.paid_by; });
+      var paidByName = paidBy ? paidBy.name : 'Unknown';
+      
+      var badgeClass = 'badge badge-muted';
+      if (r.status === 'Paid') badgeClass = 'badge badge-income';
+      else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+      
+      var amt = r.status === 'Paid' ? r.actual_amount : r.planned_amount;
+      
+      tr.innerHTML = `
+        <td>${formatDisplayDate(r.date)}</td>
+        <td><strong>${r.goal_or_fund}</strong></td>
+        <td>${formatGBP(amt)}</td>
+        <td>${paidByName}</td>
+        <td><span class="${badgeClass}">${r.status}</span></td>
+        <td style="text-align:right;">
+          <button class="btn btn-danger" onclick="deleteSavings('${r.savings_transaction_id}')" style="padding:2px 6px; font-size:0.75rem;">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderDebtsView() {
+    var container = document.getElementById('debts-container');
+    container.innerHTML = '';
+    
+    var activeDebts = debtRecords.filter(function(r) { return r.status === 'Active'; });
+    
+    if (activeDebts.length === 0) {
+      container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:30px;">All clear! No active debts registered.</div>';
+      return;
+    }
+    
+    activeDebts.forEach(function(r) {
+      var owner = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.owner; });
+      var ownerName = owner ? owner.name : 'Unknown';
+      var ownerColor = owner ? owner.colour : '#ccc';
+      
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.style.padding = '16px';
+      card.style.border = '1px solid var(--border-color)';
+      card.style.marginBottom = '12px';
+      
+      var interestRate = (parseFloat(r.interest_rate || 0) * 100).toFixed(2);
+      
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+          <div>
+            <h3 style="font-weight:700; font-size:1.05rem;">${r.debt_name}</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted); border-left:3px solid ${ownerColor}; padding-left:6px;">${ownerName} • ${r.debt_type}</span>
+          </div>
+          <span class="badge badge-bills" style="font-size:0.75rem;">${interestRate}% APR</span>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">
+          <div>Current Balance: <strong style="color:var(--color-bills); font-size:1.05rem; display:block; margin-top:2px;">${formatGBP(r.current_balance)}</strong></div>
+          <div>Minimum Payment: <strong style="display:block; margin-top:2px;">${formatGBP(r.minimum_payment)}</strong></div>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">
+          <span>Planned Pay: <strong>${formatGBP(r.planned_payment)}</strong></span>
+          <span>Due: <strong>${formatDisplayDate(r.payment_due_date)}</strong></span>
+        </div>
+        
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" onclick="payDebt('${r.debt_id}')" style="flex:1; padding:6px 12px; font-size:0.8rem; justify-content:center;">Record Payment</button>
+          <button class="btn btn-secondary" onclick="editDebt('${r.debt_id}')" style="padding:6px 12px; font-size:0.8rem;">Edit</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.openSavingsModal = function() {
+    document.getElementById('savings-form').reset();
+    document.getElementById('sav-id').value = '';
+    document.getElementById('sav-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('savings-dialog').showModal();
+  };
+
+  window.closeSavingsModal = function() {
+    document.getElementById('savings-dialog').close();
+  };
+
+  window.saveSavingsRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('savings-form')) return;
+    
+    var id = document.getElementById('sav-id').value;
+    var payload = {
+      date: document.getElementById('sav-date').value,
+      goal_or_fund: document.getElementById('sav-goal').value,
+      planned_amount: parseFloat(document.getElementById('sav-amount').value),
+      actual_amount: document.getElementById('sav-status').value === 'Paid' ? parseFloat(document.getElementById('sav-amount').value) : 0,
+      paid_by: document.getElementById('sav-paid-by').value,
+      account: document.getElementById('sav-account').value,
+      status: document.getElementById('sav-status').value
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Savings', id, payload], function() {
+        window.showToast('Savings record updated.', 'success');
+        closeSavingsModal();
+        loadSavingsAndDebts();
+      });
+    } else {
+      window.callServer('createRecord', ['Savings', payload], function() {
+        window.showToast('Savings contribution created.', 'success');
+        closeSavingsModal();
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.deleteSavings = function(id) {
+    if (confirm('Delete this savings record?')) {
+      window.callServer('deleteRecord', ['Savings', id], function() {
+        window.showToast('Savings contribution deleted.', 'success');
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.openDebtModal = function() {
+    document.getElementById('debt-form').reset();
+    document.getElementById('debt-id').value = '';
+    document.getElementById('debt-due').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('debt-dialog').showModal();
+  };
+
+  window.closeDebtModal = function() {
+    document.getElementById('debt-dialog').close();
+  };
+
+  window.saveDebtRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('debt-form')) return;
+    
+    var id = document.getElementById('debt-id').value;
+    var payload = {
+      debt_name: document.getElementById('debt-name').value,
+      debt_type: document.getElementById('debt-type').value,
+      owner: document.getElementById('debt-owner').value,
+      interest_rate: parseFloat(document.getElementById('debt-rate').value) / 100,
+      opening_balance: parseFloat(document.getElementById('debt-opening').value),
+      current_balance: parseFloat(document.getElementById('debt-current').value),
+      minimum_payment: parseFloat(document.getElementById('debt-min-pay').value),
+      payment_due_date: document.getElementById('debt-due').value,
+      planned_payment: parseFloat(document.getElementById('debt-planned').value),
+      payment_account: document.getElementById('debt-pay-account').value,
+      status: 'Active'
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Debts', id, payload], function() {
+        window.showToast('Debt details updated.', 'success');
+        closeDebtModal();
+        loadSavingsAndDebts();
+      });
+    } else {
+      window.callServer('createRecord', ['Debts', payload], function() {
+        window.showToast('Debt account added.', 'success');
+        closeDebtModal();
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.editDebt = function(id) {
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('debt-id').value = rec.debt_id;
+    document.getElementById('debt-name').value = rec.debt_name;
+    document.getElementById('debt-type').value = rec.debt_type;
+    document.getElementById('debt-owner').value = rec.owner;
+    document.getElementById('debt-rate').value = (parseFloat(rec.interest_rate || 0) * 100).toFixed(2);
+    document.getElementById('debt-opening').value = rec.opening_balance;
+    document.getElementById('debt-current').value = rec.current_balance;
+    document.getElementById('debt-min-pay').value = rec.minimum_payment;
+    document.getElementById('debt-due').value = rec.payment_due_date;
+    document.getElementById('debt-planned').value = rec.planned_payment;
+    document.getElementById('debt-pay-account').value = rec.payment_account;
+    
+    document.getElementById('debt-dialog').showModal();
+  };
+
+  window.payDebt = function(id) {
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('debt-pay-id').value = id;
+    document.getElementById('debt-pay-amount').value = rec.planned_payment;
+    document.getElementById('debt-pay-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('debt-pay-dialog').showModal();
+  };
+
+  window.closeDebtPayModal = function() {
+    document.getElementById('debt-pay-dialog').close();
+  };
+
+  window.submitDebtPayment = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('debt-pay-id').value;
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    var payAmt = parseFloat(document.getElementById('debt-pay-amount').value);
+    var newBal = Math.max(0, parseFloat(rec.current_balance || 0) - payAmt);
+    
+    var payload = {
+      actual_payment: payAmt,
+      current_balance: newBal
+    };
+    
+    window.callServer('updateRecord', ['Debts', id, payload], function() {
+      // Also log as an expense under category Miscellaneous or Debts?
+      // For simplicity, updating current balance is sufficient as requested.
+      window.showToast('Debt payment recorded and balance updated.', 'success');
+      closeDebtPayModal();
+      loadSavingsAndDebts();
+    });
+  };
+</script>
+
+</template>
+
+<template id="temp-settings">
+<!-- src/views/settings.html - App configuration and developer QA views -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Settings</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Configure database, buffers, and run testing tools.</p>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Column: Settings Forms -->
+  <div>
+    <div class="card">
+      <h2 style="font-weight: 700; margin-bottom: 20px;">Configuration</h2>
+      
+      <form id="settings-form" onsubmit="saveAppSettings(event)">
+        <div class="form-group">
+          <label for="set-ss-id">Google Spreadsheet ID</label>
+          <input type="text" id="set-ss-id" class="form-control" placeholder="Enter Spreadsheet ID from URL">
+          <small style="display:block; margin-top:6px; color: var(--text-muted);">
+            Leave empty if deploying as a script bound to the spreadsheet. 
+            If hosted on Vercel, this must match the spreadsheet you wish to connect.
+          </small>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-calc-mode">Calculation Mode</label>
+            <select id="set-calc-mode" class="form-control">
+              <option value="ledger">Ledger Mode (balances offset by received/paid)</option>
+              <option value="account">Account Balance Mode (manually managed balances)</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="set-buffer">Safety Buffer Amount (£)</label>
+            <input type="number" id="set-buffer" class="form-control" min="0" step="10">
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-gcal-sync">Google Calendar Sync</label>
+            <select id="set-gcal-sync" class="form-control">
+              <option value="false">Off (Default)</option>
+              <option value="true">On (Requires Calendar API Permission)</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="set-gcal-id">Google Calendar ID</label>
+            <input type="text" id="set-gcal-id" class="form-control" placeholder="primary or specific Calendar ID">
+          </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Save Settings</button>
+      </form>
+    </div>
+    
+    <div class="card">
+      <h2 style="font-weight: 700; margin-bottom: 20px; color: var(--color-bills);">Database Operations</h2>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+        Perform initialization, formatting, and mock data tasks.
+      </p>
+      
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <button class="btn btn-secondary" onclick="runDbInit()">Initialize Database Structure</button>
+        <button class="btn btn-secondary" onclick="runDbSeed()">Seed Mock/Sample Data</button>
+        <button class="btn btn-danger" onclick="runDbClear()">Wipe Transaction Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: QA testing and Logs -->
+  <div>
+    <div class="card">
+      <h2 style="font-weight: 700; margin-bottom: 16px;">Automated Tests</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">
+        Trigger the server-side test suite to verify financial calculations, splits, and date bounds.
+      </p>
+      <button class="btn btn-primary" onclick="runTestSuite()" style="width: 100%; justify-content: center; margin-bottom: 20px;">
+        Run System Test Suite
+      </button>
+      
+      <div id="test-results-container" style="display: none;">
+        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between;">
+          <span>Results:</span>
+          <span id="test-summary-badge" class="badge"></span>
+        </h3>
+        <ul id="test-results-list" style="list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; padding-right: 6px;">
+          <!-- Results injected here -->
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.initSettingsView = function() {
+    // Populate settings values from global state
+    var settings = window.GLOBAL_STATE.settings;
+    
+    document.getElementById('set-ss-id').value = settings.SPREADSHEET_ID || '';
+    document.getElementById('set-calc-mode').value = settings.calculation_mode || 'ledger';
+    document.getElementById('set-buffer').value = settings.safety_buffer || '100';
+    document.getElementById('set-gcal-sync').value = settings.gcal_sync_enabled || 'false';
+    document.getElementById('set-gcal-id').value = settings.gcal_id || '';
+  };
+
+  window.saveAppSettings = function(event) {
+    event.preventDefault();
+    var payload = {
+      SPREADSHEET_ID: document.getElementById('set-ss-id').value.trim(),
+      calculation_mode: document.getElementById('set-calc-mode').value,
+      safety_buffer: document.getElementById('set-buffer').value,
+      gcal_sync_enabled: document.getElementById('set-gcal-sync').value,
+      gcal_id: document.getElementById('set-gcal-id').value.trim()
+    };
+    
+    window.callServer('saveSettings', [payload], function() {
+      // Update global state settings copy
+      Object.assign(window.GLOBAL_STATE.settings, payload);
+      window.showToast('Settings saved successfully.', 'success');
+    }, function(err) {
+      window.showToast('Failed to save settings: ' + err, 'error');
+    });
+  };
+
+  window.runDbInit = function() {
+    if (confirm('Initialize database? This will verify and rebuild headers for all 14 sheets.')) {
+      window.callServer('initializeDatabase', [], function(res) {
+        window.showToast(res.message, 'success');
+      });
+    }
+  };
+
+  window.runDbSeed = function() {
+    if (confirm('Seed sample data? This will overwrite existing transactional records with mock items.')) {
+      window.callServer('loadSampleData', [], function(res) {
+        window.showToast(res.message, 'success');
+        // Reload bootstrap to refresh caches
+        window.location.reload();
+      });
+    }
+  };
+
+  window.runDbClear = function() {
+    if (confirm('WIPEOUT ALL TRANSACTION DATA? This will permanently delete transactions. Settings/Members are retained.')) {
+      window.callServer('clearSampleData', [], function(res) {
+        window.showToast(res.message, 'success');
+        window.location.reload();
+      });
+    }
+  };
+
+  window.runTestSuite = function() {
+    var container = document.getElementById('test-results-container');
+    var list = document.getElementById('test-results-list');
+    var summary = document.getElementById('test-summary-badge');
+    
+    container.style.display = 'block';
+    list.innerHTML = '<li>Running tests, please wait...</li>';
+    
+    window.callServer('runSystemTests', [], function(results) {
+      list.innerHTML = '';
+      var passedCount = 0;
+      
+      results.forEach(function(t) {
+        var li = document.createElement('li');
+        li.style.padding = '8px 12px';
+        li.style.borderRadius = '6px';
+        li.style.border = '1px solid var(--border-color)';
+        li.style.display = 'flex';
+        li.style.justifyContent = 'space-between';
+        li.style.alignItems = 'center';
+        li.style.fontSize = '0.85rem';
+        
+        var nameSpan = document.createElement('span');
+        nameSpan.textContent = t.name;
+        li.appendChild(nameSpan);
+        
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        if (t.passed) {
+          badge.className += ' badge-income';
+          badge.textContent = 'PASSED';
+          passedCount++;
+        } else {
+          badge.className += ' badge-bills';
+          badge.textContent = 'FAILED';
+          
+          var details = document.createElement('div');
+          details.style.color = 'var(--color-bills)';
+          details.style.fontSize = '0.75rem';
+          details.style.marginTop = '4px';
+          details.textContent = t.error;
+          li.appendChild(details);
+        }
+        li.appendChild(badge);
+        list.appendChild(li);
+      });
+      
+      summary.className = 'badge';
+      if (passedCount === results.length) {
+        summary.className += ' badge-income';
+        summary.textContent = passedCount + '/' + results.length + ' Passed';
+      } else {
+        summary.className += ' badge-bills';
+        summary.textContent = (results.length - passedCount) + ' Failed';
+      }
+    }, function(err) {
+      list.innerHTML = '<li style="color:var(--color-bills);">Error running tests: ' + err + '</li>';
+    });
+  };
+</script>
+
+</template>
+
+
+
+  <!-- Application script bundle -->
+  // src/app.js - SPA Router, State Management, and Dual-Mode RPC Connection
+
+// Global Application State
+window.GLOBAL_STATE = {
+  currentMonth: new Date().toISOString().substring(0, 7), // YYYY-MM
+  members: [],
+  accounts: [],
+  categories: [],
+  settings: {},
+  dashboard: null
+};
+
+// Unified RPC Client supporting Apps Script and Vercel Proxy
+window.callServer = function(action, args, successCallback, errorCallback) {
+  showSpinner();
+  args = args || [];
+  
+  // 1. Native Google Apps Script execution
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    var runner = google.script.run
+      .withSuccessHandler(function(res) {
+        hideSpinner();
+        if (res && res.success) {
+          if (successCallback) successCallback(res.data);
+        } else {
+          var errMsg = res ? res.error : 'Unknown server error';
+          showToast(errMsg, 'error');
+          if (errorCallback) errorCallback(errMsg);
+        }
+      })
+      .withFailureHandler(function(err) {
+        hideSpinner();
+        showToast(err.toString(), 'error');
+        if (errorCallback) errorCallback(err.toString());
+      });
+      
+    if (typeof runner[action] === 'function') {
+      runner[action].apply(runner, args);
+    } else {
+      hideSpinner();
+      showToast('Action ' + action + ' not found on server runner.', 'error');
+    }
+    return;
+  }
+  
+  // 2. Vercel Serverless Proxy / Local execution fallback
+  fetch('/api/rpc', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ action: action, args: args })
+  })
+  .then(function(res) {
+    if (!res.ok) {
+      throw new Error('Network response error: ' + res.statusText);
+    }
+    return res.json();
+  })
+  .then(function(res) {
+    hideSpinner();
+    if (res && res.success) {
+      if (successCallback) successCallback(res.data);
+    } else {
+      var errMsg = res ? res.error : 'Unknown server error';
+      showToast(errMsg, 'error');
+      if (errorCallback) errorCallback(errMsg);
+    }
+  })
+  .catch(function(err) {
+    hideSpinner();
+    showToast(err.message, 'error');
+    if (errorCallback) errorCallback(err.message);
+  });
+};
+
+// UI Spinner helpers
+function showSpinner() {
+  var spinner = document.getElementById('spinner-overlay');
+  if (spinner) spinner.style.display = 'flex';
+}
+
+function hideSpinner() {
+  var spinner = document.getElementById('spinner-overlay');
+  if (spinner) spinner.style.display = 'none';
+}
+
+// Toast Notifications System
+window.showToast = function(message, type) {
+  type = type || 'success'; // success, error, warning, info
+  var container = document.getElementById('toast-container');
+  if (!container) return;
+  
+  var toast = document.createElement('div');
+  toast.style.padding = '12px 20px';
+  toast.style.borderRadius = '8px';
+  toast.style.color = '#ffffff';
+  toast.style.fontWeight = '600';
+  toast.style.fontSize = '0.9rem';
+  toast.style.boxShadow = '0 10px 15px -3px rgba(0,0,0,0.1)';
+  toast.style.display = 'flex';
+  toast.style.alignItems = 'center';
+  toast.style.gap = '8px';
+  toast.style.minWidth = '250px';
+  toast.style.animation = 'slideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1)';
+  
+  if (type === 'success') toast.style.backgroundColor = '#10b981';
+  else if (type === 'error') toast.style.backgroundColor = '#f43f5e';
+  else if (type === 'warning') toast.style.backgroundColor = '#f59e0b';
+  else toast.style.backgroundColor = '#3b82f6';
+  
+  toast.innerHTML = '<span>' + message + '</span>';
+  container.appendChild(toast);
+  
+  setTimeout(function() {
+    toast.style.animation = 'fadeOut 0.2s ease';
+    setTimeout(function() {
+      toast.remove();
+    }, 200);
+  }, 3500);
+};
+
+// Inject animations dynamically
+var style = document.createElement('style');
+style.innerHTML = `
+  @keyframes slideIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+`;
+document.head.appendChild(style);
+
+// Client-side SPA Router
+window.navigateTo = function(route) {
+  var viewName = route.replace('#', '');
+  if (!viewName) viewName = 'dashboard';
+  
+  var template = document.getElementById('temp-' + viewName);
+  if (!template) {
+    showToast('Page not found: ' + viewName, 'error');
+    return;
+  }
+  
+  // Clone template content and inject
+  var container = document.getElementById('view-container');
+  container.innerHTML = '';
+  container.appendChild(template.content.cloneNode(true));
+  
+  // Update sidebar active states
+  var items = document.querySelectorAll('.nav-item');
+  items.forEach(function(item) {
+    item.classList.remove('active');
+  });
+  var activeItem = document.getElementById('nav-' + viewName);
+  if (activeItem) activeItem.classList.add('active');
+  
+  // Update mobile nav active states
+  var mobileBtns = document.querySelectorAll('.mobile-nav-btn');
+  mobileBtns.forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  var activeMobileBtn = document.getElementById('m-nav-' + viewName);
+  if (activeMobileBtn) activeMobileBtn.classList.add('active');
+  
+  // Scroll to top
+  window.scrollTo(0, 0);
+  
+  // Call view initializer if exists
+  var initFn = 'init' + viewName.charAt(0).toUpperCase() + viewName.slice(1).replace('-', '') + 'View';
+  if (typeof window[initFn] === 'function') {
+    window[initFn]();
+  }
+};
+
+// Form Helpers & Validation
+window.validateForm = function(formId) {
+  var form = document.getElementById(formId);
+  if (!form) return false;
+  
+  var isValid = true;
+  var inputs = form.querySelectorAll('[required]');
+  
+  inputs.forEach(function(input) {
+    var feedback = input.nextElementSibling;
+    if (!input.value.trim()) {
+      input.classList.add('is-invalid');
+      if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.style.display = 'block';
+      }
+      isValid = false;
+    } else {
+      input.classList.remove('is-invalid');
+      if (feedback && feedback.classList.contains('invalid-feedback')) {
+        feedback.style.display = 'none';
+      }
+    }
+  });
+  
+  return isValid;
+};
+
+// Currency and Date Formatter utilities
+window.formatGBP = function(val) {
+  if (val === undefined || val === null || isNaN(val)) return '£0.00';
+  return '£' + parseFloat(val).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '// INLINE_JS,');
+};
+
+window.formatDisplayDate = function(isoDateStr) {
+  if (!isoDateStr) return '';
+  var parts = isoDateStr.split('-');
+  if (parts.length !== 3) return isoDateStr;
+  return parts[2] + '/' + parts[1] + '/' + parts[0];
+};
+
+// Bootstrap/Initialization
+window.addEventListener('DOMContentLoaded', function() {
+  // Listen for hash changes
+  window.addEventListener('hashchange', function() {
+    window.navigateTo(window.location.hash);
+  });
+  
+  // Fetch initial configuration & seed dependencies
+  showSpinner();
+  
+  // Call setup values
+  loadBootstrapData(function() {
+    // Navigate to default view
+    if (!window.location.hash || window.location.hash === '#') {
+      window.location.hash = '#dashboard';
+    } else {
+      window.navigateTo(window.location.hash);
+    }
+  });
+});
+
+function loadBootstrapData(callback) {
+  callServer('readRecords', ['Household Members'], function(members) {
+    window.GLOBAL_STATE.members = members;
+    
+    callServer('readRecords', ['Accounts'], function(accounts) {
+      window.GLOBAL_STATE.accounts = accounts;
+      
+      callServer('readRecords', ['Categories'], function(categories) {
+        window.GLOBAL_STATE.categories = categories;
+        
+        callServer('readRecords', ['Settings'], function(settings) {
+          var smap = {};
+          settings.forEach(function(s) { smap[s.key] = s.value; });
+          window.GLOBAL_STATE.settings = smap;
+          
+          if (callback) callback();
+        });
+      }, function() { if (callback) callback(); });
+    }, function() { if (callback) callback(); });
+  }, function() { if (callback) callback(); });
+}
+
+
+</body>
+</html>

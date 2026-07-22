@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Household Money Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* INLINE_CSS */
+  </style>
+</head>
+<body>
+
+  <div id="app-container">
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar">
+      <div class="logo-container">
+        <div class="logo-icon"></div>
+        <span class="logo-text">Household Money</span>
+      </div>
+      <nav style="flex-grow: 1;">
+        <ul class="nav-list">
+          <li class="nav-item" id="nav-dashboard"><button onclick="window.location.hash = '#dashboard'">Dashboard</button></li>
+          <li class="nav-item" id="nav-calendar"><button onclick="window.location.hash = '#calendar'">Calendar</button></li>
+          <li class="nav-item" id="nav-income"><button onclick="window.location.hash = '#income'">Income</button></li>
+          <li class="nav-item" id="nav-bills"><button onclick="window.location.hash = '#bills'">Bills</button></li>
+          <li class="nav-item" id="nav-expenses"><button onclick="window.location.hash = '#expenses'">Expenses</button></li>
+          <li class="nav-item" id="nav-groceries"><button onclick="window.location.hash = '#groceries'">Groceries</button></li>
+          <li class="nav-item" id="nav-savings-debts"><button onclick="window.location.hash = '#savings-debts'">Savings & Debts</button></li>
+          <li class="nav-item" id="nav-reports"><button onclick="window.location.hash = '#reports'">Reports</button></li>
+          <li class="nav-item" id="nav-review"><button onclick="window.location.hash = '#review'">Month-End Review</button></li>
+          <li class="nav-item" id="nav-settings"><button onclick="window.location.hash = '#settings'">Settings</button></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+      <div class="mobile-logo">Household Money Planner</div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary" onclick="showQuickAdd()" style="padding: 6px 10px; font-size: 0.8rem;">+ Quick Add</button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main id="main-content">
+      <div id="view-container">
+        <!-- SPA views are loaded here -->
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-nav">
+      <button class="mobile-nav-btn" id="m-nav-dashboard" onclick="window.location.hash = '#dashboard'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+        <span>Home</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-calendar" onclick="window.location.hash = '#calendar'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        <span>Calendar</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-groceries" onclick="window.location.hash = '#groceries'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+        <span>Groceries</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-review" onclick="window.location.hash = '#review'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        <span>Review</span>
+      </button>
+      <button class="mobile-nav-btn" id="m-nav-settings" onclick="window.location.hash = '#settings'">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px;"></div>
+
+  <!-- Global Loading Spinner Overlay -->
+  <div id="spinner-overlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.7); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; gap: 16px;">
+    <div class="spinner" style="width: 50px; height: 50px; border: 5px solid var(--border-color); border-top-color: var(--color-expenses); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <div style="font-weight: 600; color: var(--text-primary);">Syncing with Google Sheets...</div>
+  </div>
+
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spinner-small {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+  </style>
+
+  <!-- Views Template Insertion Placeholder -->
+  <!-- INLINE_VIEWS -->
+
+  <!-- Application script bundle -->
+  // INLINE_JS
+
+</body>
+</html>

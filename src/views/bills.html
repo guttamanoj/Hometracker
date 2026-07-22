@@ -1,0 +1,479 @@
+<!-- src/views/bills.html - Fixed bills and standing orders CRUD -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Bills & Direct Debits</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Manage fixed commitments, standing orders, and utilities.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openBillModal()">+ Add Upcoming Bill</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="bills-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Due Date</th>
+          <th>Expected Amount</th>
+          <th>Responsibility</th>
+          <th>Status</th>
+          <th>Paid Details</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bills-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="bill-dialog" closedby="any" aria-labelledby="bill-dialog-title">
+  <form id="bill-form" onsubmit="saveBillRecord(event)">
+    <div class="dialog-header">
+      <h2 id="bill-dialog-title" class="dialog-title">Add Upcoming Bill</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeBillModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body" style="max-height:65vh; overflow-y:auto;">
+      <input type="hidden" id="bill-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-name">Bill Name</label>
+          <input type="text" id="bill-name" class="form-control" placeholder="e.g. Council Tax" required>
+        </div>
+        <div class="form-group">
+          <label for="bill-category">Category</label>
+          <select id="bill-category" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-due-date">Due Date</label>
+          <input type="date" id="bill-due-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="bill-expected-amount">Expected Amount (£)</label>
+          <input type="number" id="bill-expected-amount" class="form-control" min="0" step="0.01" oninput="calculateBillShares()" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-responsibility">Responsibility</label>
+          <select id="bill-responsibility" class="form-control" onchange="handleBillResponsibilityChange()" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bill-split-method">Split Method</label>
+          <select id="bill-split-method" class="form-control" onchange="handleBillSplitMethodChange()" required>
+            <option value="50/50">50/50 Split</option>
+            <option value="Paid entirely by one member">Paid entirely by one member</option>
+            <option value="Custom amount">Custom Amount</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="bill-custom-splits-row" class="form-row" style="display: none;">
+        <div class="form-group">
+          <label for="bill-alice-share">Alice Share (£)</label>
+          <input type="number" id="bill-alice-share" class="form-control" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label for="bill-bob-share">Bob Share (£)</label>
+          <input type="number" id="bill-bob-share" class="form-control" min="0" step="0.01">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-paid-by">Paid By</label>
+          <select id="bill-paid-by" class="form-control" required>
+            <option value="mem_shared">Shared Account</option>
+            <option value="mem_alice">Alice</option>
+            <option value="mem_bob">Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bill-payment-method">Payment Method</label>
+          <select id="bill-payment-method" class="form-control" required>
+            <option value="Direct debit">Direct debit</option>
+            <option value="Standing order">Standing order</option>
+            <option value="Card">Card</option>
+            <option value="Bank transfer">Bank transfer</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bill-account">Payment Account</label>
+          <select id="bill-account" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="bill-frequency">Frequency</label>
+          <select id="bill-frequency" class="form-control">
+            <option value="One-off">One-off</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Fortnightly">Fortnightly</option>
+            <option value="Four-weekly">Four-weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row" style="margin-top:10px;">
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="bill-automatic" style="width:16px; height:16px;">
+          <label for="bill-automatic" style="margin-bottom:0; cursor:pointer;">Automatic direct debit</label>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="bill-recurring" style="width:16px; height:16px;">
+          <label for="bill-recurring" style="margin-bottom:0; cursor:pointer;">Recurring template</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="bill-notes">Notes</label>
+        <textarea id="bill-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeBillModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Bill</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mark Paid Dialog -->
+<dialog id="bill-paid-dialog" closedby="any" aria-labelledby="bill-paid-title">
+  <form id="bill-paid-form" onsubmit="submitMarkBillPaid(event)">
+    <div class="dialog-header">
+      <h2 id="bill-paid-title" class="dialog-title">Mark Bill as Paid</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeBillPaidModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="bill-paid-id">
+      
+      <div class="form-group">
+        <label for="bill-paid-date">Actual Paid Date</label>
+        <input type="date" id="bill-paid-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="bill-actual-amount">Actual Paid Amount (£)</label>
+        <input type="number" id="bill-actual-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeBillPaidModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Confirm Paid</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var billRecords = [];
+
+  window.initBillsView = function() {
+    var catSelect = document.getElementById('bill-category');
+    var accSelect = document.getElementById('bill-account');
+    
+    catSelect.innerHTML = '';
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Bills') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+      }
+    });
+    
+    accSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt = document.createElement('option');
+      opt.value = a.account_id;
+      opt.textContent = a.account_name;
+      accSelect.appendChild(opt);
+    });
+    
+    loadBillsTable();
+  };
+
+  function loadBillsTable() {
+    window.callServer('readRecords', ['Bills'], function(data) {
+      billRecords = data;
+      var body = document.getElementById('bills-table-body');
+      body.innerHTML = '';
+      
+      var filtered = data.filter(function(r) {
+        var mStr = r.due_date ? r.due_date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No bills registered for this month.</td></tr>';
+        return;
+      }
+      
+      filtered.sort(function(a, b) { return a.due_date.localeCompare(b.due_date); });
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Paid') badgeClass = 'badge badge-income';
+        else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+        else if (r.status === 'Overdue') badgeClass = 'badge badge-bills';
+        
+        var paidDetails = '-';
+        if (r.status === 'Paid') {
+          paidDetails = '<strong>' + formatGBP(r.actual_amount) + '</strong> on ' + formatDisplayDate(r.paid_date);
+        }
+        
+        var respLabel = r.responsibility_type;
+        if (r.responsibility_type === 'Shared') {
+          respLabel = '<span class="badge badge-income">Shared</span>';
+        } else if (r.responsibility_type.indexOf('Member 1') !== -1) {
+          respLabel = '<span class="badge badge-expenses">Alice</span>';
+        } else {
+          respLabel = '<span class="badge badge-savings">Bob</span>';
+        }
+        
+        tr.innerHTML = `
+          <td><strong>${r.bill_name}</strong>${r.recurring ? ' <span class="badge badge-muted" style="font-size:0.6rem; padding: 2px 6px;">♻</span>' : ''}</td>
+          <td>${r.category}</td>
+          <td>${formatDisplayDate(r.due_date)}</td>
+          <td>${formatGBP(r.expected_amount)}</td>
+          <td>${respLabel}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td>${paidDetails}</td>
+          <td style="text-align: right; display:flex; justify-content: flex-end; gap: 8px;">
+            ${r.status !== 'Paid' ? `<button class="btn btn-secondary" onclick="markBillPaid('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">✓ Mark Paid</button>` : ''}
+            <button class="btn btn-secondary" onclick="editBill('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteBill('${r.bill_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openBillModal = function() {
+    document.getElementById('bill-form').reset();
+    document.getElementById('bill-id').value = '';
+    document.getElementById('bill-due-date').value = new Date().toISOString().substring(0, 10);
+    handleBillResponsibilityChange();
+    document.getElementById('bill-dialog').showModal();
+  };
+
+  window.closeBillModal = function() {
+    document.getElementById('bill-dialog').close();
+  };
+
+  window.handleBillResponsibilityChange = function() {
+    var resp = document.getElementById('bill-responsibility').value;
+    var paidBy = document.getElementById('bill-paid-by');
+    var splitSelect = document.getElementById('bill-split-method');
+    
+    if (resp.indexOf('Personal') !== -1) {
+      splitSelect.value = 'Paid entirely by one member';
+      splitSelect.disabled = true;
+      
+      if (resp.indexOf('Member 1') !== -1) {
+        paidBy.value = 'mem_alice';
+      } else {
+        paidBy.value = 'mem_bob';
+      }
+    } else {
+      splitSelect.disabled = false;
+      splitSelect.value = '50/50';
+      paidBy.value = 'mem_shared';
+    }
+    
+    handleBillSplitMethodChange();
+  };
+
+  window.handleBillSplitMethodChange = function() {
+    var split = document.getElementById('bill-split-method').value;
+    var splitsRow = document.getElementById('bill-custom-splits-row');
+    
+    if (split === 'Custom amount') {
+      splitsRow.style.display = 'grid';
+    } else {
+      splitsRow.style.display = 'none';
+    }
+    
+    calculateBillShares();
+  };
+
+  window.calculateBillShares = function() {
+    var amt = parseFloat(document.getElementById('bill-expected-amount').value || 0);
+    var split = document.getElementById('bill-split-method').value;
+    var aliceShare = document.getElementById('bill-alice-share');
+    var bobShare = document.getElementById('bill-bob-share');
+    var resp = document.getElementById('bill-responsibility').value;
+    
+    if (resp.indexOf('Personal: Member 1') !== -1) {
+      aliceShare.value = amt.toFixed(2);
+      bobShare.value = '0.00';
+    } else if (resp.indexOf('Personal: Member 2') !== -1) {
+      aliceShare.value = '0.00';
+      bobShare.value = amt.toFixed(2);
+    } else if (split === '50/50') {
+      var half = (amt / 2).toFixed(2);
+      aliceShare.value = half;
+      bobShare.value = half;
+    } else if (split === 'Paid entirely by one member') {
+      var paidBy = document.getElementById('bill-paid-by').value;
+      if (paidBy === 'mem_alice') {
+        aliceShare.value = amt.toFixed(2);
+        bobShare.value = '0.00';
+      } else {
+        aliceShare.value = '0.00';
+        bobShare.value = amt.toFixed(2);
+      }
+    }
+  };
+
+  window.editBill = function(id) {
+    var rec = billRecords.find(function(r) { return r.bill_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('bill-id').value = rec.bill_id;
+    document.getElementById('bill-name').value = rec.bill_name;
+    document.getElementById('bill-category').value = rec.category;
+    document.getElementById('bill-due-date').value = rec.due_date;
+    document.getElementById('bill-expected-amount').value = rec.expected_amount;
+    document.getElementById('bill-responsibility').value = rec.responsibility_type;
+    document.getElementById('bill-split-method').value = rec.split_method;
+    document.getElementById('bill-paid-by').value = rec.paid_by;
+    document.getElementById('bill-payment-method').value = rec.payment_method;
+    document.getElementById('bill-account').value = rec.payment_account;
+    document.getElementById('bill-frequency').value = rec.frequency || 'One-off';
+    document.getElementById('bill-automatic').checked = rec.automatic === true || rec.automatic === 'TRUE' || rec.automatic === 1;
+    document.getElementById('bill-recurring').checked = rec.recurring === true || rec.recurring === 'TRUE' || rec.recurring === 1;
+    document.getElementById('bill-notes').value = rec.notes || '';
+    
+    handleBillSplitMethodChange();
+    
+    document.getElementById('bill-alice-share').value = rec.member_1_share;
+    document.getElementById('bill-bob-share').value = rec.member_2_share;
+    
+    document.getElementById('bill-dialog').showModal();
+  };
+
+  window.saveBillRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('bill-form')) return;
+    
+    var amt = parseFloat(document.getElementById('bill-expected-amount').value);
+    var aliceShare = parseFloat(document.getElementById('bill-alice-share').value || 0);
+    var bobShare = parseFloat(document.getElementById('bill-bob-share').value || 0);
+    
+    // Validate split amounts match total
+    if (Math.abs((aliceShare + bobShare) - amt) > 0.02) {
+      alert('Split shares (' + formatGBP(aliceShare) + ' + ' + formatGBP(bobShare) + ') do not equal total expected amount (' + formatGBP(amt) + ')');
+      return;
+    }
+    
+    var id = document.getElementById('bill-id').value;
+    var payload = {
+      bill_name: document.getElementById('bill-name').value,
+      category: document.getElementById('bill-category').value,
+      due_date: document.getElementById('bill-due-date').value,
+      expected_amount: amt,
+      responsibility_type: document.getElementById('bill-responsibility').value,
+      split_method: document.getElementById('bill-split-method').value,
+      member_1_share: aliceShare,
+      member_2_share: bobShare,
+      paid_by: document.getElementById('bill-paid-by').value,
+      payment_method: document.getElementById('bill-payment-method').value,
+      payment_account: document.getElementById('bill-account').value,
+      frequency: document.getElementById('bill-frequency').value,
+      automatic: document.getElementById('bill-automatic').checked,
+      recurring: document.getElementById('bill-recurring').checked,
+      notes: document.getElementById('bill-notes').value,
+      status: id ? undefined : 'Planned'
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Bills', id, payload], function() {
+        window.showToast('Bill updated successfully.', 'success');
+        closeBillModal();
+        loadBillsTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Bills', payload], function() {
+        window.showToast('Bill created successfully.', 'success');
+        closeBillModal();
+        loadBillsTable();
+      });
+    }
+  };
+
+  window.deleteBill = function(id) {
+    if (confirm('Delete this bill?')) {
+      window.callServer('deleteRecord', ['Bills', id], function() {
+        window.showToast('Bill deleted successfully.', 'success');
+        loadBillsTable();
+      });
+    }
+  };
+
+  window.markBillPaid = function(id) {
+    var rec = billRecords.find(function(r) { return r.bill_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('bill-paid-id').value = id;
+    document.getElementById('bill-paid-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('bill-actual-amount').value = rec.expected_amount;
+    
+    document.getElementById('bill-paid-dialog').showModal();
+  };
+
+  window.closeBillPaidModal = function() {
+    document.getElementById('bill-paid-dialog').close();
+  };
+
+  window.submitMarkBillPaid = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('bill-paid-id').value;
+    var payload = {
+      status: 'Paid',
+      paid_date: document.getElementById('bill-paid-date').value,
+      actual_amount: parseFloat(document.getElementById('bill-actual-amount').value)
+    };
+    
+    window.callServer('updateRecord', ['Bills', id, payload], function() {
+      window.showToast('Bill marked as paid.', 'success');
+      closeBillPaidModal();
+      loadBillsTable();
+    });
+  };
+</script>

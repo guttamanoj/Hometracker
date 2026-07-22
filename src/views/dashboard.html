@@ -1,0 +1,262 @@
+<!-- src/views/dashboard.html - Financial summary dashboard -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Household Dashboard</h1>
+    <p id="dash-month-subtitle" style="color: var(--text-muted); margin-top: 4px;">Financial summary for the current month.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <select id="dash-month-selector" class="form-control" onchange="changeDashboardMonth(this.value)" style="max-width:130px; padding:6px 12px;"></select>
+    <button class="btn btn-primary" onclick="openQuickAddModal()">⚡ Quick Add</button>
+  </div>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="summary-grid">
+  <div class="card kpi-card kpi-available">
+    <div class="kpi-label">Available Until Payday</div>
+    <div class="kpi-value" id="kpi-available-payday">£0.00</div>
+    <div class="kpi-subtext">Next payday: <span id="kpi-payday-date" style="font-weight:600;">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-income">
+    <div class="kpi-label">Income Received</div>
+    <div class="kpi-value" id="kpi-income-received">£0.00</div>
+    <div class="kpi-subtext">Expected: <span id="kpi-income-expected">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-bills">
+    <div class="kpi-label">Bills Committed</div>
+    <div class="kpi-value" id="kpi-bills-committed">£0.00</div>
+    <div class="kpi-subtext">Already paid: <span id="kpi-bills-paid">-</span></div>
+  </div>
+  <div class="card kpi-card kpi-groceries">
+    <div class="kpi-label">Groceries Actual</div>
+    <div class="kpi-value" id="kpi-groceries-actual">£0.00</div>
+    <div class="kpi-subtext">Budgeted: <span id="kpi-groceries-budget">-</span></div>
+  </div>
+</div>
+
+<!-- Split Balance & Budgets -->
+<div class="dashboard-grid">
+  <!-- Left Side: Budgets and Settlements -->
+  <div>
+    <!-- Shared Expense Settlement Widget -->
+    <div class="card" style="border-left: 4px solid var(--color-income);">
+      <h2 style="font-weight:700; margin-bottom:12px;">Household Settlements</h2>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px;">
+        Net balance for shared bills, expenses, and groceries.
+      </p>
+      
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background-color:#f8fafc; border-radius:12px; border:1px solid var(--border-color);">
+        <div>
+          <div id="settlement-status" style="font-size:1.15rem; font-weight:700;">Calculating...</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Based on completed purchases.</div>
+        </div>
+        <div id="settlement-diff" style="font-size:1.65rem; font-weight:800; color:var(--color-income);">£0.00</div>
+      </div>
+    </div>
+
+    <!-- Category Budgets Progress Bars -->
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:20px;">Category Budgets</h2>
+      <div id="dashboard-budgets-list" style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Budget bars injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Cash Flow & Overview -->
+  <div>
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:16px;">Paid vs Committed</h2>
+      <div style="display:flex; flex-direction:column; gap:12px; font-size:0.9rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Total Budgeted:</span>
+          <strong id="kpi-total-budgeted">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--color-income);">Already Paid:</span>
+          <strong id="kpi-total-paid">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--color-expenses);">Committed Spending:</span>
+          <strong id="kpi-total-committed">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border-color); padding-top:10px; font-weight:700;">
+          <span>Projected Remainder:</span>
+          <span id="kpi-projected-remainder">£0.00</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2 style="font-weight:700; margin-bottom:16px;">Savings & Debts</h2>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Saved This Month:</span>
+          <strong id="kpi-savings-paid" style="color:var(--color-savings);">£0.00</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Debt Payments Paid:</span>
+          <strong id="kpi-debts-paid" style="color:var(--color-debts);">£0.00</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Unified Quick Add Modal -->
+<dialog id="quick-add-dialog" closedby="any" aria-labelledby="qa-dialog-title">
+  <div class="dialog-header">
+    <h2 id="qa-dialog-title" class="dialog-title">⚡ Quick Add</h2>
+    <button type="button" class="btn btn-secondary" onclick="closeQuickAddModal()" style="padding:4px 8px;">✕</button>
+  </div>
+  <div class="dialog-body" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:20px;">
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('income')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">💰</span>
+      <span>Add Income</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('bill')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">📄</span>
+      <span>Add Bill</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('expense')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">🛍️</span>
+      <span>Add Expense</span>
+    </button>
+    <button class="btn btn-secondary" onclick="triggerQuickAdd('savings')" style="padding:15px; flex-direction:column; gap:8px;">
+      <span style="font-size:1.5rem;">🐷</span>
+      <span>Add Savings</span>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.getElementById('quick-add-dialog').addEventListener('click', function(e) {
+      var dlg = document.getElementById('quick-add-dialog');
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+        dlg.close();
+      }
+    });
+  }
+
+  window.initDashboardView = function() {
+    // Populate month selector (12 months centered on today)
+    var sel = document.getElementById('dash-month-selector');
+    sel.innerHTML = '';
+    
+    var today = new Date();
+    for (var i = -6; i <= 6; i++) {
+      var d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      var mStr = d.toISOString().substring(0, 7);
+      
+      var opt = document.createElement('option');
+      opt.value = mStr;
+      
+      // Label like "July 2026"
+      var formatter = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+      opt.textContent = formatter.format(d);
+      
+      if (mStr === window.GLOBAL_STATE.currentMonth) {
+        opt.selected = true;
+      }
+      sel.appendChild(opt);
+    }
+    
+    loadDashboardMetrics();
+  };
+
+  function loadDashboardMetrics() {
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    document.getElementById('dash-month-subtitle').textContent = 'Financial summary for ' + document.getElementById('dash-month-selector').options[document.getElementById('dash-month-selector').selectedIndex].textContent;
+    
+    window.callServer('getDashboardData', [monthStr], function(data) {
+      // 1. KPI summary values
+      document.getElementById('kpi-available-payday').textContent = formatGBP(data.moneyAvailableUntilPayday);
+      document.getElementById('kpi-payday-date').textContent = data.nextPaydayDate !== 'N/A' ? formatDisplayDate(data.nextPaydayDate) : 'N/A';
+      
+      document.getElementById('kpi-income-received').textContent = formatGBP(data.incomeReceived);
+      document.getElementById('kpi-income-expected').textContent = formatGBP(data.incomeExpected);
+      
+      document.getElementById('kpi-bills-committed').textContent = formatGBP(data.upcomingBills);
+      document.getElementById('kpi-bills-paid').textContent = formatGBP(data.totalAlreadyPaid - data.groceryActual - data.savingsPaid - data.debtPaid - data.personalAlice - data.personalBob); // Bills paid rough estimate
+      
+      document.getElementById('kpi-groceries-actual').textContent = formatGBP(data.groceryActual);
+      document.getElementById('kpi-groceries-budget').textContent = formatGBP(data.groceryBudget);
+      
+      // Bottom widgets
+      document.getElementById('kpi-total-budgeted').textContent = formatGBP(data.totalBudgeted);
+      document.getElementById('kpi-total-paid').textContent = formatGBP(data.totalAlreadyPaid);
+      document.getElementById('kpi-total-committed').textContent = formatGBP(data.totalCommitted);
+      document.getElementById('kpi-projected-remainder').textContent = formatGBP(data.remainingMonthlyBalance);
+      
+      document.getElementById('kpi-savings-paid').textContent = formatGBP(data.savingsPaid);
+      document.getElementById('kpi-debts-paid').textContent = formatGBP(data.debtPaid);
+      
+      // 2. Settlement
+      var s = data.settlement;
+      document.getElementById('settlement-status').textContent = s.statusText;
+      document.getElementById('settlement-diff').textContent = formatGBP(s.difference);
+      if (s.statusText === 'Settled') {
+        document.getElementById('settlement-diff').style.color = 'var(--text-muted)';
+      } else {
+        document.getElementById('settlement-diff').style.color = 'var(--color-income)';
+      }
+      
+      // 3. Budgets list progress bars
+      var blist = document.getElementById('dashboard-budgets-list');
+      blist.innerHTML = '';
+      
+      if (data.budgetProgress.length === 0) {
+        blist.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:10px 0;">No category budgets configured for this month.</div>';
+        return;
+      }
+      
+      data.budgetProgress.forEach(function(b) {
+        var pct = b.budgeted > 0 ? Math.min(100, (b.actual / b.budgeted) * 100) : 0;
+        var barColor = 'var(--color-expenses)';
+        if (pct > 90) barColor = 'var(--color-bills)'; // Red warning if budget almost exhausted
+        else if (pct > 70) barColor = 'var(--color-alert)';
+        
+        var div = document.createElement('div');
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; margin-bottom:6px;">
+            <span>${b.category}</span>
+            <span style="color:var(--text-muted);">${formatGBP(b.actual)} of ${formatGBP(b.budgeted)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" style="width:${pct}%; background-color:${barColor};"></div>
+          </div>
+        `;
+        blist.appendChild(div);
+      });
+    });
+  }
+
+  window.changeDashboardMonth = function(val) {
+    window.GLOBAL_STATE.currentMonth = val;
+    loadDashboardMetrics();
+  };
+
+  window.openQuickAddModal = function() {
+    document.getElementById('quick-add-dialog').showModal();
+  };
+
+  window.closeQuickAddModal = function() {
+    document.getElementById('quick-add-dialog').close();
+  };
+
+  window.triggerQuickAdd = function(type) {
+    closeQuickAddModal();
+    window.location.hash = '#' + type;
+    
+    // Defer showing modal slightly to let router execute and initializers complete
+    setTimeout(function() {
+      if (type === 'income' && typeof openIncomeModal === 'function') openIncomeModal();
+      else if (type === 'bill' && typeof openBillModal === 'function') openBillModal();
+      else if (type === 'expense' && typeof openExpenseModal === 'function') openExpenseModal();
+      else if (type === 'savings' && typeof openSavingsModal === 'function') openSavingsModal();
+    }, 150);
+  };
+</script>

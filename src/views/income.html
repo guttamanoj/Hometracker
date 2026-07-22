@@ -1,0 +1,326 @@
+<!-- src/views/income.html - Income management grid and CRUD -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Income Tracking</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track expected salaries, freelance payouts, and other cash inflows.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openIncomeModal()">+ Add Expected Income</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="income-table">
+      <thead>
+        <tr>
+          <th>Person</th>
+          <th>Source</th>
+          <th>Expected Date</th>
+          <th>Expected Amount</th>
+          <th>Status</th>
+          <th>Received Details</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="income-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="income-dialog" closedby="any" aria-labelledby="inc-dialog-title">
+  <form id="income-form" onsubmit="saveIncomeRecord(event)">
+    <div class="dialog-header">
+      <h2 id="inc-dialog-title" class="dialog-title">Add Expected Income</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeIncomeModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="inc-id">
+      
+      <div class="form-group">
+        <label for="inc-person">Household Member</label>
+        <select id="inc-person" class="form-control" required></select>
+      </div>
+      
+      <div class="form-group">
+        <label for="inc-source">Income Source</label>
+        <input type="text" id="inc-source" class="form-control" placeholder="e.g. Salary, Dividend, Freelance" required>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inc-expected-date">Expected Date</label>
+          <input type="date" id="inc-expected-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="inc-expected-amount">Expected Amount (£)</label>
+          <input type="number" id="inc-expected-amount" class="form-control" min="0" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inc-frequency">Frequency</label>
+          <select id="inc-frequency" class="form-control">
+            <option value="One-off">One-off</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Fortnightly">Fortnightly</option>
+            <option value="Four-weekly">Four-weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="inc-account">Receiving Account</label>
+          <select id="inc-account" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="inc-recurring" style="width:16px; height:16px;">
+        <label for="inc-recurring" style="margin-bottom:0; cursor:pointer;">Recurring transaction template</label>
+      </div>
+
+      <div class="form-group">
+        <label for="inc-notes">Notes</label>
+        <textarea id="inc-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeIncomeModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Income</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mark Received Dialog -->
+<dialog id="received-dialog" closedby="any" aria-labelledby="rec-dialog-title">
+  <form id="received-form" onsubmit="submitMarkReceived(event)">
+    <div class="dialog-header">
+      <h2 id="rec-dialog-title" class="dialog-title">Mark Income as Received</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeReceivedModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body">
+      <input type="hidden" id="rec-id">
+      
+      <div class="form-group">
+        <label for="rec-date">Actual Received Date</label>
+        <input type="date" id="rec-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="rec-amount">Actual Received Amount (£)</label>
+        <input type="number" id="rec-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeReceivedModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Confirm Received</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // Polyfill / click-outside logic for <dialog> light dismiss
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var incomeRecords = [];
+
+  window.initIncomeView = function() {
+    // Populate form selects
+    var personSelect = document.getElementById('inc-person');
+    var accountSelect = document.getElementById('inc-account');
+    
+    personSelect.innerHTML = '';
+    window.GLOBAL_STATE.members.forEach(function(m) {
+      if (m.member_id === 'mem_shared') return; // Income is usually personal
+      var opt = document.createElement('option');
+      opt.value = m.member_id;
+      opt.textContent = m.name;
+      personSelect.appendChild(opt);
+    });
+    
+    accountSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      if (a.account_type.indexOf('Savings') === -1 && a.account_type.indexOf('Credit') === -1) {
+        var opt = document.createElement('option');
+        opt.value = a.account_id;
+        opt.textContent = a.account_name;
+        accountSelect.appendChild(opt);
+      }
+    });
+    
+    loadIncomeTable();
+  };
+
+  function loadIncomeTable() {
+    window.callServer('readRecords', ['Income'], function(data) {
+      incomeRecords = data;
+      var body = document.getElementById('income-table-body');
+      body.innerHTML = '';
+      
+      // Filter to current month
+      var filtered = data.filter(function(r) {
+        var mStr = r.expected_date ? r.expected_date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No income records for this month.</td></tr>';
+        return;
+      }
+      
+      // Sort by date
+      filtered.sort(function(a, b) { return a.expected_date.localeCompare(b.expected_date); });
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var member = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.person; });
+        var memberName = member ? member.name : 'Unknown';
+        var memberColor = member ? member.colour : '#ccc';
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Received') badgeClass = 'badge badge-income';
+        else if (r.status === 'Delayed') badgeClass = 'badge badge-alert';
+        else if (r.status === 'Missed') badgeClass = 'badge badge-bills';
+        
+        var recDetails = '-';
+        if (r.status === 'Received') {
+          recDetails = '<strong>' + formatGBP(r.actual_amount) + '</strong> on ' + formatDisplayDate(r.actual_received_date);
+        }
+        
+        tr.innerHTML = `
+          <td><span style="border-left: 3px solid ${memberColor}; padding-left: 8px; font-weight:600;">${memberName}</span></td>
+          <td><strong>${r.income_source}</strong>${r.recurring ? ' <span class="badge badge-muted" style="font-size:0.6rem; padding: 2px 6px;">♻</span>' : ''}</td>
+          <td>${formatDisplayDate(r.expected_date)}</td>
+          <td>${formatGBP(r.expected_amount)}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td>${recDetails}</td>
+          <td style="text-align: right; display:flex; justify-content: flex-end; gap: 8px;">
+            ${r.status !== 'Received' ? `<button class="btn btn-secondary" onclick="markAsReceived('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">✓ Mark Received</button>` : ''}
+            <button class="btn btn-secondary" onclick="editIncome('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteIncome('${r.income_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openIncomeModal = function() {
+    document.getElementById('income-form').reset();
+    document.getElementById('inc-id').value = '';
+    document.getElementById('inc-expected-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('inc-dialog').showModal();
+  };
+
+  window.closeIncomeModal = function() {
+    document.getElementById('inc-dialog').close();
+  };
+
+  window.editIncome = function(id) {
+    var rec = incomeRecords.find(function(r) { return r.income_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('inc-id').value = rec.income_id;
+    document.getElementById('inc-person').value = rec.person;
+    document.getElementById('inc-source').value = rec.income_source;
+    document.getElementById('inc-expected-date').value = rec.expected_date;
+    document.getElementById('inc-expected-amount').value = rec.expected_amount;
+    document.getElementById('inc-frequency').value = rec.frequency || 'One-off';
+    document.getElementById('inc-account').value = rec.receiving_account || '';
+    document.getElementById('inc-recurring').checked = rec.recurring === true || rec.recurring === 'TRUE' || rec.recurring === 1;
+    document.getElementById('inc-notes').value = rec.notes || '';
+    
+    document.getElementById('inc-dialog').showModal();
+  };
+
+  window.saveIncomeRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('income-form')) return;
+    
+    var id = document.getElementById('inc-id').value;
+    var payload = {
+      person: document.getElementById('inc-person').value,
+      income_source: document.getElementById('inc-source').value,
+      expected_date: document.getElementById('inc-expected-date').value,
+      expected_amount: parseFloat(document.getElementById('inc-expected-amount').value),
+      frequency: document.getElementById('inc-frequency').value,
+      receiving_account: document.getElementById('inc-account').value,
+      recurring: document.getElementById('inc-recurring').checked,
+      notes: document.getElementById('inc-notes').value,
+      status: id ? undefined : 'Expected' // status is Expected on create
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Income', id, payload], function() {
+        window.showToast('Income updated successfully.', 'success');
+        closeIncomeModal();
+        loadIncomeTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Income', payload], function() {
+        window.showToast('Income created successfully.', 'success');
+        closeIncomeModal();
+        loadIncomeTable();
+      });
+    }
+  };
+
+  window.deleteIncome = function(id) {
+    if (confirm('Delete this income record?')) {
+      window.callServer('deleteRecord', ['Income', id], function() {
+        window.showToast('Income deleted successfully.', 'success');
+        loadIncomeTable();
+      });
+    }
+  };
+
+  window.markAsReceived = function(id) {
+    var rec = incomeRecords.find(function(r) { return r.income_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('rec-id').value = id;
+    document.getElementById('rec-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('rec-amount').value = rec.expected_amount;
+    
+    document.getElementById('received-dialog').showModal();
+  };
+
+  window.closeReceivedModal = function() {
+    document.getElementById('received-dialog').close();
+  };
+
+  window.submitMarkReceived = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('rec-id').value;
+    var payload = {
+      status: 'Received',
+      actual_received_date: document.getElementById('rec-date').value,
+      actual_amount: parseFloat(document.getElementById('rec-amount').value)
+    };
+    
+    window.callServer('updateRecord', ['Income', id, payload], function() {
+      window.showToast('Income marked as received.', 'success');
+      closeReceivedModal();
+      loadIncomeTable();
+    });
+  };
+</script>

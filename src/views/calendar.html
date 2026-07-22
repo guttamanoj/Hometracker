@@ -1,0 +1,429 @@
+<!-- src/views/calendar.html - Connected financial calendar -->
+<div class="header-section" style="margin-bottom:20px;">
+  <div>
+    <h1 class="page-title">Financial Calendar</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Connected visual view of all expected cash flow and transaction dates.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-secondary" onclick="prevCalendarMonth()" style="padding:6px 12px;">◀ Prev</button>
+    <span id="calendar-month-label" style="font-size:1.15rem; font-weight:700; display:inline-flex; align-items:center; min-width:140px; justify-content:center;">-</span>
+    <button class="btn btn-secondary" onclick="nextCalendarMonth()" style="padding:6px 12px;">Next ▶</button>
+  </div>
+</div>
+
+<!-- Calendar Filters -->
+<div class="card" style="padding:15px; margin-bottom:20px;">
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; align-items:center;">
+    <div>
+      <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Filter Member</label>
+      <select id="cal-filter-member" class="form-control" onchange="renderCalendarEvents()" style="padding:6px 10px; font-size:0.85rem;">
+        <option value="">All Members</option>
+        <option value="mem_alice">Alice</option>
+        <option value="mem_bob">Bob</option>
+        <option value="Shared">Shared</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Filter Type</label>
+      <select id="cal-filter-type" class="form-control" onchange="renderCalendarEvents()" style="padding:6px 10px; font-size:0.85rem;">
+        <option value="">All Types</option>
+        <option value="Income">Income</option>
+        <option value="Bills">Bills & Direct Debits</option>
+        <option value="Groceries">Grocery Trips</option>
+        <option value="Expenses">Expenses</option>
+        <option value="Savings">Savings & Debts</option>
+      </select>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-top:20px;">
+      <input type="checkbox" id="cal-filter-payday" onchange="renderCalendarEvents()" style="width:16px; height:16px;">
+      <label for="cal-filter-payday" style="font-size:0.8rem; font-weight:600; cursor:pointer;">Due before next payday</label>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar Summary Info -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:15px; margin-bottom:20px;">
+  <div class="card" style="padding:12px; margin-bottom:0; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+    <span>Income:</span>
+    <strong id="cal-total-income" style="color:var(--color-income);">£0.00</strong>
+  </div>
+  <div class="card" style="padding:12px; margin-bottom:0; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center;">
+    <span>Outgoings:</span>
+    <strong id="cal-total-outgoings" style="color:var(--color-bills);">£0.00</strong>
+  </div>
+</div>
+
+<!-- Calendar Monthly Grid -->
+<div class="card" style="padding:0; overflow:hidden;">
+  <div style="display:grid; grid-template-columns:repeat(7, 1fr); background-color:#f1f5f9; border-bottom:1px solid var(--border-color); text-align:center; font-weight:600; font-size:0.8rem; padding:8px 0;">
+    <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+  </div>
+  <div id="calendar-grid" style="display:grid; grid-template-columns:repeat(7, 1fr); background-color:#ffffff;">
+    <!-- Calendar day cells injected here -->
+  </div>
+</div>
+
+<!-- Event Detail Dialog -->
+<dialog id="event-detail-dialog" closedby="any" aria-labelledby="cal-evt-title">
+  <div class="dialog-header">
+    <h2 id="cal-evt-title" class="dialog-title">Transaction Details</h2>
+    <button type="button" class="btn btn-secondary" onclick="closeEventDetailModal()" style="padding:4px 8px;">✕</button>
+  </div>
+  <div class="dialog-body" style="font-size:0.95rem;">
+    <div id="evt-details-content" style="display:flex; flex-direction:column; gap:12px; margin-bottom:15px;">
+      <!-- Event specs dynamically loaded -->
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted); border-top:1px solid #f1f5f9; padding-top:12px;">
+      <span>Source: <strong id="evt-source-type">-</strong></span>
+      <span>ID: <strong id="evt-source-id">-</strong></span>
+    </div>
+  </div>
+  <div class="dialog-footer">
+    <button type="button" class="btn btn-secondary" onclick="editEventSourceRecord()">Edit Source Record</button>
+    <button type="button" class="btn btn-primary" onclick="closeEventDetailModal()">Close</button>
+  </div>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.getElementById('event-detail-dialog').addEventListener('click', function(e) {
+      var dlg = document.getElementById('event-detail-dialog');
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+        dlg.close();
+      }
+    });
+  }
+
+  var calYear = new Date().getFullYear();
+  var calMonth = new Date().getMonth(); // 0-indexed
+  var calAllEvents = [];
+  var selectedEvent = null;
+  var nextPayday = '';
+
+  window.initCalendarView = function() {
+    // Get next payday from global stats or fetch it
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    window.callServer('getDashboardData', [monthStr], function(data) {
+      nextPayday = data.nextPaydayDate;
+      loadCalendarData();
+    });
+  };
+
+  function loadCalendarData() {
+    showSpinner();
+    // Load all transaction sources in parallel
+    window.callServer('readRecords', ['Income'], function(incomes) {
+      window.callServer('readRecords', ['Bills'], function(bills) {
+        window.callServer('readRecords', ['Expenses'], function(expenses) {
+          window.callServer('readRecords', ['Grocery Purchases'], function(groceries) {
+            window.callServer('readRecords', ['Savings'], function(savings) {
+              window.callServer('readRecords', ['Debts'], function(debts) {
+                hideSpinner();
+                
+                // Map to unified calendar event model
+                calAllEvents = [];
+                
+                incomes.forEach(function(r) {
+                  calAllEvents.push({
+                    id: r.income_id,
+                    type: 'Income',
+                    date: r.expected_date || r.actual_received_date,
+                    name: r.income_source,
+                    amount: r.status === 'Received' ? (r.actual_amount || r.expected_amount) : r.expected_amount,
+                    status: r.status,
+                    member: r.person,
+                    color: 'var(--color-income)',
+                    record: r
+                  });
+                });
+                
+                bills.forEach(function(r) {
+                  var c = 'var(--color-bills)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  else if (r.status === 'Overdue') c = 'var(--color-alert)';
+                  
+                  calAllEvents.push({
+                    id: r.bill_id,
+                    type: 'Bills',
+                    date: r.due_date,
+                    name: r.bill_name,
+                    amount: r.status === 'Paid' ? (r.actual_amount || r.expected_amount) : r.expected_amount,
+                    status: r.status,
+                    member: r.responsibility_type === 'Shared' ? 'Shared' : (r.responsibility_type.indexOf('Member 1') !== -1 ? 'mem_alice' : 'mem_bob'),
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                expenses.forEach(function(r) {
+                  var c = 'var(--color-expenses)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.expense_id,
+                    type: 'Expenses',
+                    date: r.date,
+                    name: r.description,
+                    amount: r.amount,
+                    status: r.status,
+                    member: r.responsibility_type === 'Shared' ? 'Shared' : (r.responsibility_type.indexOf('Member 1') !== -1 ? 'mem_alice' : 'mem_bob'),
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                groceries.forEach(function(r) {
+                  var d = r.actual_purchase_date || r.planned_shopping_date;
+                  if (!d) return;
+                  
+                  var c = 'var(--color-groceries)';
+                  if (r.status === 'Purchased') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.purchase_id,
+                    type: 'Groceries',
+                    date: d,
+                    name: r.notes || 'Grocery shopping list item',
+                    amount: r.status === 'Purchased' ? (r.actual_price * r.quantity) : (r.expected_price * r.quantity),
+                    status: r.status,
+                    member: r.responsibility_type || 'Shared',
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                savings.forEach(function(r) {
+                  var c = 'var(--color-savings)';
+                  if (r.status === 'Paid') c = 'var(--color-completed)';
+                  
+                  calAllEvents.push({
+                    id: r.savings_transaction_id,
+                    type: 'Savings',
+                    date: r.date,
+                    name: 'Saving: ' + r.goal_or_fund,
+                    amount: r.status === 'Paid' ? r.actual_amount : r.planned_amount,
+                    status: r.status,
+                    member: r.paid_by,
+                    color: c,
+                    record: r
+                  });
+                });
+                
+                debts.forEach(function(r) {
+                  if (!r.payment_due_date || r.status === 'Paid Off') return;
+                  
+                  calAllEvents.push({
+                    id: r.debt_id,
+                    type: 'Debts',
+                    date: r.payment_due_date,
+                    name: 'Debt: ' + r.debt_name,
+                    amount: r.actual_payment > 0 ? r.actual_payment : r.planned_payment,
+                    status: r.actual_payment > 0 ? 'Paid' : 'Expected',
+                    member: r.owner,
+                    color: 'var(--color-debts)',
+                    record: r
+                  });
+                });
+                
+                renderCalendarGrid();
+              });
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function renderCalendarGrid() {
+    var label = document.getElementById('calendar-month-label');
+    var grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+    
+    var d = new Date(calYear, calMonth, 1);
+    var formatter = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+    label.textContent = formatter.format(d);
+    
+    // Find starting day of week (Monday starts)
+    // d.getDay() is 0 for Sunday, 1 for Monday, etc.
+    var startDay = d.getDay();
+    var offset = startDay === 0 ? 6 : startDay - 1; // days to pad on left
+    
+    // Days in current month
+    var numDays = new Date(calYear, calMonth + 1, 0).getDate();
+    
+    // Total cells in grid (padded with prev and next month days)
+    var totalCells = Math.ceil((numDays + offset) / 7) * 7;
+    
+    // Sum range values
+    var totalIncome = 0;
+    var totalOutgoings = 0;
+    
+    // Add cells
+    for (var i = 0; i < totalCells; i++) {
+      var cell = document.createElement('div');
+      cell.style.minHeight = '100px';
+      cell.style.border = '1px solid #f1f5f9';
+      cell.style.padding = '6px';
+      cell.style.display = 'flex';
+      cell.style.flexDirection = 'column';
+      cell.style.gap = '4px';
+      
+      var dayNum = i - offset + 1;
+      if (dayNum > 0 && dayNum <= numDays) {
+        var dayDateStr = calYear + '-' + ((calMonth + 1) < 10 ? '0' + (calMonth + 1) : (calMonth + 1)) + '-' + (dayNum < 10 ? '0' + dayNum : dayNum);
+        
+        var dateNumSpan = document.createElement('span');
+        dateNumSpan.textContent = dayNum;
+        dateNumSpan.style.fontSize = '0.8rem';
+        dateNumSpan.style.fontWeight = '700';
+        dateNumSpan.style.color = 'var(--text-primary)';
+        
+        // Highlight today
+        var todayStr = new Date().toISOString().substring(0, 10);
+        if (dayDateStr === todayStr) {
+          dateNumSpan.style.background = 'var(--color-expenses)';
+          dateNumSpan.style.color = '#ffffff';
+          dateNumSpan.style.borderRadius = '50%';
+          dateNumSpan.style.width = '20px';
+          dateNumSpan.style.height = '20px';
+          dateNumSpan.style.display = 'inline-flex';
+          dateNumSpan.style.alignItems = 'center';
+          dateNumSpan.style.justifyContent = 'center';
+        }
+        
+        cell.appendChild(dateNumSpan);
+        
+        // Map filtered events for this day
+        var dayEvents = filterEventsForDate(dayDateStr);
+        
+        dayEvents.forEach(function(evt) {
+          // Add to range totals
+          if (evt.type === 'Income') {
+            if (evt.status !== 'Cancelled') totalIncome += evt.amount;
+          } else {
+            if (evt.status !== 'Cancelled' && evt.status !== 'Skipped') totalOutgoings += evt.amount;
+          }
+          
+          var evtDiv = document.createElement('div');
+          evtDiv.style.backgroundColor = evt.color;
+          evtDiv.style.color = '#ffffff';
+          evtDiv.style.fontSize = '0.7rem';
+          evtDiv.style.padding = '2px 6px';
+          evtDiv.style.borderRadius = '4px';
+          evtDiv.style.cursor = 'pointer';
+          evtDiv.style.fontWeight = '600';
+          evtDiv.style.whiteSpace = 'nowrap';
+          evtDiv.style.overflow = 'hidden';
+          evtDiv.style.textOverflow = 'ellipsis';
+          evtDiv.textContent = formatGBP(evt.amount) + ' ' + evt.name;
+          
+          evtDiv.onclick = function() {
+            openEventDetail(evt);
+          };
+          
+          cell.appendChild(evtDiv);
+        });
+      } else {
+        // Padded days (muted)
+        cell.style.backgroundColor = '#fafafa';
+      }
+      grid.appendChild(cell);
+    }
+    
+    document.getElementById('cal-total-income').textContent = formatGBP(totalIncome);
+    document.getElementById('cal-total-outgoings').textContent = formatGBP(totalOutgoings);
+  }
+
+  function filterEventsForDate(dateStr) {
+    var filterMem = document.getElementById('cal-filter-member').value;
+    var filterType = document.getElementById('cal-filter-type').value;
+    var filterPayday = document.getElementById('cal-filter-payday').checked;
+    
+    return calAllEvents.filter(function(evt) {
+      if (evt.date !== dateStr) return false;
+      if (filterMem && evt.member !== filterMem) return false;
+      if (filterType && evt.type !== filterType) return false;
+      
+      // Payday filter (due before next payday)
+      if (filterPayday) {
+        var todayStr = new Date().toISOString().substring(0, 10);
+        var maxDate = nextPayday || '9999-12-31';
+        if (evt.type === 'Income') return false; // Outgoings only
+        if (evt.date < todayStr || evt.date >= maxDate) return false;
+      }
+      
+      return true;
+    });
+  }
+
+  window.prevCalendarMonth = function() {
+    calMonth--;
+    if (calMonth < 0) {
+      calMonth = 11;
+      calYear--;
+    }
+    renderCalendarGrid();
+  };
+
+  window.nextCalendarMonth = function() {
+    calMonth++;
+    if (calMonth > 11) {
+      calMonth = 0;
+      calYear++;
+    }
+    renderCalendarGrid();
+  };
+
+  window.openEventDetail = function(evt) {
+    selectedEvent = evt;
+    
+    var content = document.getElementById('evt-details-content');
+    content.innerHTML = `
+      <div style="font-size:1.15rem; font-weight:700; margin-bottom:6px; color:${evt.color}">${evt.name}</div>
+      <div>Date: <strong>${formatDisplayDate(evt.date)}</strong></div>
+      <div>Amount: <strong style="font-size:1.1rem;">${formatGBP(evt.amount)}</strong></div>
+      <div>Status: <span class="badge badge-muted">${evt.status}</span></div>
+      ${evt.record.notes ? `<div>Notes: <em style="color:var(--text-muted)">"${evt.record.notes}"</em></div>` : ''}
+    `;
+    
+    document.getElementById('evt-source-type').textContent = evt.type;
+    document.getElementById('evt-source-id').textContent = evt.id;
+    
+    document.getElementById('event-detail-dialog').showModal();
+  };
+
+  window.closeEventDetailModal = function() {
+    document.getElementById('event-detail-dialog').close();
+  };
+
+  window.editEventSourceRecord = function() {
+    if (!selectedEvent) return;
+    closeEventDetailModal();
+    
+    var hashMap = {
+      'Income': '#income',
+      'Bills': '#bills',
+      'Expenses': '#expenses',
+      'Groceries': '#groceries',
+      'Savings': '#savings-debts',
+      'Debts': '#savings-debts'
+    };
+    
+    var hash = hashMap[selectedEvent.type];
+    if (hash) {
+      window.location.hash = hash;
+      
+      // Defer edit trigger
+      setTimeout(function() {
+        if (selectedEvent.type === 'Income' && typeof editIncome === 'function') editIncome(selectedEvent.id);
+        else if (selectedEvent.type === 'Bills' && typeof editBill === 'function') editBill(selectedEvent.id);
+        else if (selectedEvent.type === 'Expenses' && typeof editExpense === 'function') editExpense(selectedEvent.id);
+        else if (selectedEvent.type === 'Groceries' && typeof editMasterItem === 'function') editMasterItem(selectedEvent.record.grocery_item_id);
+        else if (selectedEvent.type === 'Savings' && typeof editSavings === 'function') editSavings(selectedEvent.id);
+        else if (selectedEvent.type === 'Debts' && typeof editDebt === 'function') editDebt(selectedEvent.id);
+      }, 150);
+    }
+  };
+</script>

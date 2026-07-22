@@ -1,0 +1,579 @@
+<!-- src/views/savings_debts.html - Sinking funds and debt registers -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Savings & Debts</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track savings sinking funds and manage credit cards, overdrafts, and loans.</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secondary" onclick="openSavingsModal()">+ Savings Contribution</button>
+    <button class="btn btn-primary" onclick="openDebtModal()">+ Add Debt Account</button>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Side: Savings Goals / Sinking Funds -->
+  <div>
+    <div class="card" style="border-left:4px solid var(--color-savings);">
+      <h2 style="font-weight:700; margin-bottom:20px;">Sinking Funds</h2>
+      
+      <div id="savings-goals-container" style="display:flex; flex-direction:column; gap:16px; margin-bottom:30px;">
+        <!-- Goals progress bars injected here -->
+      </div>
+      
+      <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:12px;">Recent Savings Actions</h3>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Goal/Fund</th>
+              <th>Amount</th>
+              <th>Paid By</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="savings-table-body">
+            <!-- Savings transactions injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Debt Amortization Register -->
+  <div>
+    <div class="card" style="border-left:4px solid var(--color-debts);">
+      <h2 style="font-weight:700; margin-bottom:20px;">Active Debts</h2>
+      
+      <div id="debts-container" style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Active debt cards injected here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Savings Contribution Dialog -->
+<dialog id="savings-dialog" closedby="any" aria-labelledby="sav-dialog-title">
+  <form id="savings-form" onsubmit="saveSavingsRecord(event)">
+    <div class="dialog-header">
+      <h2 id="sav-dialog-title" class="dialog-title">Add Savings Contribution</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeSavingsModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body">
+      <input type="hidden" id="sav-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-date">Date</label>
+          <input type="date" id="sav-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="sav-goal">Sinking Fund Goal</label>
+          <select id="sav-goal" class="form-control" required>
+            <option value="Emergency fund">Emergency Fund</option>
+            <option value="Car">Car Fund</option>
+            <option value="Travel">Travel/Holiday</option>
+            <option value="Annual bills">Annual Bills</option>
+            <option value="Home">Home Improvement</option>
+            <option value="Celebrations">Celebrations & Gifts</option>
+            <option value="Other">Other Sinking Fund</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-amount">Amount (£)</label>
+          <input type="number" id="sav-amount" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="sav-paid-by">Paid By</label>
+          <select id="sav-paid-by" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sav-account">Source Account</label>
+          <select id="sav-account" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="sav-status">Status</label>
+          <select id="sav-status" class="form-control" required>
+            <option value="Paid">Paid</option>
+            <option value="Committed">Committed</option>
+            <option value="Planned">Planned</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="sav-notes">Notes</label>
+        <textarea id="sav-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeSavingsModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Saving</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Debt CRUD Dialog -->
+<dialog id="debt-dialog" closedby="any" aria-labelledby="debt-dialog-title">
+  <form id="debt-form" onsubmit="saveDebtRecord(event)">
+    <div class="dialog-header">
+      <h2 id="debt-dialog-title" class="dialog-title">Add Debt Account</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeDebtModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body" style="max-height: 60vh; overflow-y:auto;">
+      <input type="hidden" id="debt-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-name">Debt Name</label>
+          <input type="text" id="debt-name" class="form-control" placeholder="e.g. Barclays Credit Card" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-type">Debt Type</label>
+          <select id="debt-type" class="form-control" required>
+            <option value="Credit card">Credit Card</option>
+            <option value="Overdraft">Overdraft</option>
+            <option value="Personal loan">Personal Loan</option>
+            <option value="Car finance">Car Finance</option>
+            <option value="Other">Other Debt</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-owner">Owner</label>
+          <select id="debt-owner" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="debt-rate">Interest Rate (% APR)</label>
+          <input type="number" id="debt-rate" class="form-control" min="0" max="100" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-opening">Opening Balance (£)</label>
+          <input type="number" id="debt-opening" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-current">Current Balance (£)</label>
+          <input type="number" id="debt-current" class="form-control" min="0" step="0.01" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-min-pay">Minimum Monthly Payment (£)</label>
+          <input type="number" id="debt-min-pay" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-due">Next Payment Due Date</label>
+          <input type="date" id="debt-due" class="form-control" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="debt-planned">Planned Payment This Month (£)</label>
+          <input type="number" id="debt-planned" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="debt-pay-account">Payment Source Account</label>
+          <select id="debt-pay-account" class="form-control" required></select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="debt-notes">Notes</label>
+        <textarea id="debt-notes" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeDebtModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Debt</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Debt Record Payment Dialog -->
+<dialog id="debt-pay-dialog" closedby="any" aria-labelledby="debt-pay-title">
+  <form id="debt-pay-form" onsubmit="submitDebtPayment(event)">
+    <div class="dialog-header">
+      <h2 id="debt-pay-title" class="dialog-title">Record Debt Payment</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeDebtPayModal()" style="padding:4px 8px;">✕</button>
+    </div>
+    <div class="dialog-body">
+      <input type="hidden" id="debt-pay-id">
+      <div class="form-group">
+        <label for="debt-pay-amount">Amount Paid (£)</label>
+        <input type="number" id="debt-pay-amount" class="form-control" min="0" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label for="debt-pay-date">Payment Date</label>
+        <input type="date" id="debt-pay-date" class="form-control" required>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeDebtPayModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Submit Payment</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var savingsRecords = [];
+  var debtRecords = [];
+
+  window.initSavingsDebtsView = function() {
+    var p1 = document.getElementById('sav-paid-by');
+    var p2 = document.getElementById('debt-owner');
+    var a1 = document.getElementById('sav-account');
+    var a2 = document.getElementById('debt-pay-account');
+    
+    p1.innerHTML = '';
+    p2.innerHTML = '';
+    window.GLOBAL_STATE.members.forEach(function(m) {
+      if (m.member_id === 'mem_shared') return;
+      var opt1 = document.createElement('option');
+      opt1.value = m.member_id;
+      opt1.textContent = m.name;
+      p1.appendChild(opt1);
+      
+      var opt2 = document.createElement('option');
+      opt2.value = m.member_id;
+      opt2.textContent = m.name;
+      p2.appendChild(opt2);
+    });
+    
+    a1.innerHTML = '';
+    a2.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt1 = document.createElement('option');
+      opt1.value = a.account_id;
+      opt1.textContent = a.account_name;
+      a1.appendChild(opt1);
+      
+      var opt2 = document.createElement('option');
+      opt2.value = a.account_id;
+      opt2.textContent = a.account_name;
+      a2.appendChild(opt2);
+    });
+    
+    loadSavingsAndDebts();
+  };
+
+  function loadSavingsAndDebts() {
+    window.callServer('readRecords', ['Savings'], function(savingsData) {
+      savingsRecords = savingsData;
+      
+      window.callServer('readRecords', ['Debts'], function(debtData) {
+        debtRecords = debtData;
+        
+        renderSavingsView();
+        renderDebtsView();
+      });
+    });
+  }
+
+  function renderSavingsView() {
+    // 1. Calculate and render goals progress
+    var goalsMap = {
+      'Emergency fund': { target: 10000, current: 0 },
+      'Car': { target: 3000, current: 0 },
+      'Travel': { target: 2000, current: 0 },
+      'Annual bills': { target: 1500, current: 0 },
+      'Home': { target: 5000, current: 0 },
+      'Celebrations': { target: 1000, current: 0 }
+    };
+    
+    // Accumulate all paid savings transactions
+    savingsRecords.forEach(function(r) {
+      if (r.status === 'Paid' && goalsMap[r.goal_or_fund]) {
+        goalsMap[r.goal_or_fund].current += parseFloat(r.actual_amount || 0);
+      }
+    });
+    
+    var goalsContainer = document.getElementById('savings-goals-container');
+    goalsContainer.innerHTML = '';
+    
+    for (var goal in goalsMap) {
+      var item = goalsMap[goal];
+      var pct = Math.min(100, (item.current / item.target) * 100);
+      
+      var card = document.createElement('div');
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; margin-bottom:6px;">
+          <span>${goal}</span>
+          <span style="color:var(--text-muted);">${formatGBP(item.current)} of ${formatGBP(item.target)}</span>
+        </div>
+        <div class="progress-track" style="height:10px;">
+          <div class="progress-bar" style="width:${pct}%; background-color:var(--color-savings);"></div>
+        </div>
+      `;
+      goalsContainer.appendChild(card);
+    }
+    
+    // 2. Render recent transactions table (current month)
+    var tbody = document.getElementById('savings-table-body');
+    tbody.innerHTML = '';
+    
+    var currentMonth = window.GLOBAL_STATE.currentMonth;
+    var filtered = savingsRecords.filter(function(r) {
+      return r.date && r.date.substring(0, 7) === currentMonth;
+    });
+    
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No savings contributions this month.</td></tr>';
+      return;
+    }
+    
+    filtered.sort(function(a,b) { return b.date.localeCompare(a.date); });
+    
+    filtered.forEach(function(r) {
+      var tr = document.createElement('tr');
+      var paidBy = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.paid_by; });
+      var paidByName = paidBy ? paidBy.name : 'Unknown';
+      
+      var badgeClass = 'badge badge-muted';
+      if (r.status === 'Paid') badgeClass = 'badge badge-income';
+      else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+      
+      var amt = r.status === 'Paid' ? r.actual_amount : r.planned_amount;
+      
+      tr.innerHTML = `
+        <td>${formatDisplayDate(r.date)}</td>
+        <td><strong>${r.goal_or_fund}</strong></td>
+        <td>${formatGBP(amt)}</td>
+        <td>${paidByName}</td>
+        <td><span class="${badgeClass}">${r.status}</span></td>
+        <td style="text-align:right;">
+          <button class="btn btn-danger" onclick="deleteSavings('${r.savings_transaction_id}')" style="padding:2px 6px; font-size:0.75rem;">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderDebtsView() {
+    var container = document.getElementById('debts-container');
+    container.innerHTML = '';
+    
+    var activeDebts = debtRecords.filter(function(r) { return r.status === 'Active'; });
+    
+    if (activeDebts.length === 0) {
+      container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:30px;">All clear! No active debts registered.</div>';
+      return;
+    }
+    
+    activeDebts.forEach(function(r) {
+      var owner = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.owner; });
+      var ownerName = owner ? owner.name : 'Unknown';
+      var ownerColor = owner ? owner.colour : '#ccc';
+      
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.style.padding = '16px';
+      card.style.border = '1px solid var(--border-color)';
+      card.style.marginBottom = '12px';
+      
+      var interestRate = (parseFloat(r.interest_rate || 0) * 100).toFixed(2);
+      
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+          <div>
+            <h3 style="font-weight:700; font-size:1.05rem;">${r.debt_name}</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted); border-left:3px solid ${ownerColor}; padding-left:6px;">${ownerName} • ${r.debt_type}</span>
+          </div>
+          <span class="badge badge-bills" style="font-size:0.75rem;">${interestRate}% APR</span>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">
+          <div>Current Balance: <strong style="color:var(--color-bills); font-size:1.05rem; display:block; margin-top:2px;">${formatGBP(r.current_balance)}</strong></div>
+          <div>Minimum Payment: <strong style="display:block; margin-top:2px;">${formatGBP(r.minimum_payment)}</strong></div>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">
+          <span>Planned Pay: <strong>${formatGBP(r.planned_payment)}</strong></span>
+          <span>Due: <strong>${formatDisplayDate(r.payment_due_date)}</strong></span>
+        </div>
+        
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" onclick="payDebt('${r.debt_id}')" style="flex:1; padding:6px 12px; font-size:0.8rem; justify-content:center;">Record Payment</button>
+          <button class="btn btn-secondary" onclick="editDebt('${r.debt_id}')" style="padding:6px 12px; font-size:0.8rem;">Edit</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.openSavingsModal = function() {
+    document.getElementById('savings-form').reset();
+    document.getElementById('sav-id').value = '';
+    document.getElementById('sav-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('savings-dialog').showModal();
+  };
+
+  window.closeSavingsModal = function() {
+    document.getElementById('savings-dialog').close();
+  };
+
+  window.saveSavingsRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('savings-form')) return;
+    
+    var id = document.getElementById('sav-id').value;
+    var payload = {
+      date: document.getElementById('sav-date').value,
+      goal_or_fund: document.getElementById('sav-goal').value,
+      planned_amount: parseFloat(document.getElementById('sav-amount').value),
+      actual_amount: document.getElementById('sav-status').value === 'Paid' ? parseFloat(document.getElementById('sav-amount').value) : 0,
+      paid_by: document.getElementById('sav-paid-by').value,
+      account: document.getElementById('sav-account').value,
+      status: document.getElementById('sav-status').value
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Savings', id, payload], function() {
+        window.showToast('Savings record updated.', 'success');
+        closeSavingsModal();
+        loadSavingsAndDebts();
+      });
+    } else {
+      window.callServer('createRecord', ['Savings', payload], function() {
+        window.showToast('Savings contribution created.', 'success');
+        closeSavingsModal();
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.deleteSavings = function(id) {
+    if (confirm('Delete this savings record?')) {
+      window.callServer('deleteRecord', ['Savings', id], function() {
+        window.showToast('Savings contribution deleted.', 'success');
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.openDebtModal = function() {
+    document.getElementById('debt-form').reset();
+    document.getElementById('debt-id').value = '';
+    document.getElementById('debt-due').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('debt-dialog').showModal();
+  };
+
+  window.closeDebtModal = function() {
+    document.getElementById('debt-dialog').close();
+  };
+
+  window.saveDebtRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('debt-form')) return;
+    
+    var id = document.getElementById('debt-id').value;
+    var payload = {
+      debt_name: document.getElementById('debt-name').value,
+      debt_type: document.getElementById('debt-type').value,
+      owner: document.getElementById('debt-owner').value,
+      interest_rate: parseFloat(document.getElementById('debt-rate').value) / 100,
+      opening_balance: parseFloat(document.getElementById('debt-opening').value),
+      current_balance: parseFloat(document.getElementById('debt-current').value),
+      minimum_payment: parseFloat(document.getElementById('debt-min-pay').value),
+      payment_due_date: document.getElementById('debt-due').value,
+      planned_payment: parseFloat(document.getElementById('debt-planned').value),
+      payment_account: document.getElementById('debt-pay-account').value,
+      status: 'Active'
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Debts', id, payload], function() {
+        window.showToast('Debt details updated.', 'success');
+        closeDebtModal();
+        loadSavingsAndDebts();
+      });
+    } else {
+      window.callServer('createRecord', ['Debts', payload], function() {
+        window.showToast('Debt account added.', 'success');
+        closeDebtModal();
+        loadSavingsAndDebts();
+      });
+    }
+  };
+
+  window.editDebt = function(id) {
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('debt-id').value = rec.debt_id;
+    document.getElementById('debt-name').value = rec.debt_name;
+    document.getElementById('debt-type').value = rec.debt_type;
+    document.getElementById('debt-owner').value = rec.owner;
+    document.getElementById('debt-rate').value = (parseFloat(rec.interest_rate || 0) * 100).toFixed(2);
+    document.getElementById('debt-opening').value = rec.opening_balance;
+    document.getElementById('debt-current').value = rec.current_balance;
+    document.getElementById('debt-min-pay').value = rec.minimum_payment;
+    document.getElementById('debt-due').value = rec.payment_due_date;
+    document.getElementById('debt-planned').value = rec.planned_payment;
+    document.getElementById('debt-pay-account').value = rec.payment_account;
+    
+    document.getElementById('debt-dialog').showModal();
+  };
+
+  window.payDebt = function(id) {
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('debt-pay-id').value = id;
+    document.getElementById('debt-pay-amount').value = rec.planned_payment;
+    document.getElementById('debt-pay-date').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('debt-pay-dialog').showModal();
+  };
+
+  window.closeDebtPayModal = function() {
+    document.getElementById('debt-pay-dialog').close();
+  };
+
+  window.submitDebtPayment = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('debt-pay-id').value;
+    var rec = debtRecords.find(function(r) { return r.debt_id === id; });
+    if (!rec) return;
+    
+    var payAmt = parseFloat(document.getElementById('debt-pay-amount').value);
+    var newBal = Math.max(0, parseFloat(rec.current_balance || 0) - payAmt);
+    
+    var payload = {
+      actual_payment: payAmt,
+      current_balance: newBal
+    };
+    
+    window.callServer('updateRecord', ['Debts', id, payload], function() {
+      // Also log as an expense under category Miscellaneous or Debts?
+      // For simplicity, updating current balance is sufficient as requested.
+      window.showToast('Debt payment recorded and balance updated.', 'success');
+      closeDebtPayModal();
+      loadSavingsAndDebts();
+    });
+  };
+</script>

@@ -1,0 +1,193 @@
+<!-- src/views/review.html - Guided month-end review wizard -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Month-End Review</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Guided step-by-step checklist to finalize the month and roll forward budgets.</p>
+  </div>
+</div>
+
+<div class="card" id="review-wizard-card">
+  <!-- Step 1: Warnings and Unresolved Items -->
+  <div id="step-1" class="wizard-step">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-alert); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">1</span>
+      Resolve Outstanding Items
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Before closing the month, ensure all transactions are marked received, paid, or cancelled.
+    </p>
+    
+    <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:30px;">
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Unreceived Income:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Expected income items still waiting confirmation.</div>
+        </div>
+        <span id="warn-income" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Unpaid Bills:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Direct debits or invoices not yet marked paid.</div>
+        </div>
+        <span id="warn-bills" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Committed Expenses:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Planned or committed charges not marked paid.</div>
+        </div>
+        <span id="warn-expenses" class="badge">Checking...</span>
+      </div>
+      
+      <div class="kpi-card" style="padding:14px; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>Incomplete Groceries:</strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Grocery checklist items still marked needed or added to list.</div>
+        </div>
+        <span id="warn-groceries" class="badge">Checking...</span>
+      </div>
+    </div>
+    
+    <button class="btn btn-primary" onclick="goToStep(2)" style="width:100%; justify-content:center;">
+      Proceed to Financial Verification
+    </button>
+  </div>
+
+  <!-- Step 2: Financial Aggregates -->
+  <div id="step-2" class="wizard-step" style="display:none;">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-expenses); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">2</span>
+      Review Monthly Totals
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Verify the calculated summaries. Rollover amounts will be carried forward automatically.
+    </p>
+    
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; font-size:0.95rem;">
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">TOTAL INCOME</div>
+        <strong id="rev-total-income" style="font-size:1.4rem; color:var(--color-income);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">ACTUAL SPENDING</div>
+        <strong id="rev-total-spending" style="font-size:1.4rem; color:var(--color-bills);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">TOTAL SAVINGS</div>
+        <strong id="rev-total-savings" style="font-size:1.4rem; color:var(--color-savings);">£0.00</strong>
+      </div>
+      <div style="padding:14px; background:#f8fafc; border:1px solid var(--border-color); border-radius:8px;">
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:6px;">CLOSING BALANCE</div>
+        <strong id="rev-closing-balance" style="font-size:1.4rem;">£0.00</strong>
+      </div>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-secondary" onclick="goToStep(1)" style="flex:1; justify-content:center;">Back</button>
+      <button class="btn btn-primary" onclick="goToStep(3)" style="flex:2; justify-content:center;">Continue to Closure</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Closing Notes and Lock -->
+  <div id="step-3" class="wizard-step" style="display:none;">
+    <h2 style="font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap:8px;">
+      <span style="background:var(--color-income); color:white; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.9rem;">3</span>
+      Complete Month-End Closure
+    </h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">
+      Save a monthly snapshot. Budgets with rollover enabled will automatically transfer remaining balances.
+    </p>
+    
+    <div class="form-group">
+      <label for="rev-notes">Lessons & Notes for this Month</label>
+      <textarea id="rev-notes" class="form-control" rows="4" placeholder="How did you perform this month? Any unexpected bills?"></textarea>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-secondary" onclick="goToStep(2)" style="flex:1; justify-content:center;">Back</button>
+      <button class="btn btn-primary" onclick="finalizeReview()" style="flex:2; justify-content:center;">Finalize Month & Roll Budgets</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var reviewMetrics = {};
+
+  window.initReviewView = function() {
+    goToStep(1);
+    loadReviewWarnings();
+  };
+
+  function loadReviewWarnings() {
+    var monthStr = window.GLOBAL_STATE.currentMonth;
+    window.callServer('getMonthEndReviewStatus', [monthStr], function(data) {
+      reviewMetrics = data;
+      
+      // Update warning badges
+      updateBadge('warn-income', data.unresolvedIncomeCount, 'unreceived');
+      updateBadge('warn-bills', data.unresolvedBillsCount, 'unpaid');
+      updateBadge('warn-expenses', data.unresolvedExpensesCount, 'unpaid');
+      updateBadge('warn-groceries', data.unresolvedGroceriesCount, 'incomplete');
+      
+      // Populate step 2 metrics
+      document.getElementById('rev-total-income').textContent = formatGBP(data.totalBudgeted); // using expected/budgeted income
+      document.getElementById('rev-total-spending').textContent = formatGBP(data.totalActualSpending);
+      document.getElementById('rev-total-savings').textContent = formatGBP(data.totalCommitted); // savings mock total or custom
+      
+      // Closing balance = income - spending
+      var closeBal = data.totalBudgeted - data.totalActualSpending;
+      document.getElementById('rev-closing-balance').textContent = formatGBP(closeBal);
+      reviewMetrics.closing_balance = closeBal;
+    });
+  }
+
+  function updateBadge(id, count, term) {
+    var badge = document.getElementById(id);
+    badge.className = 'badge';
+    if (count === 0) {
+      badge.className += ' badge-income';
+      badge.textContent = 'All Clear ✓';
+    } else {
+      badge.className += ' badge-bills';
+      badge.textContent = count + ' ' + term;
+    }
+  }
+
+  window.goToStep = function(stepNum) {
+    var steps = document.querySelectorAll('.wizard-step');
+    steps.forEach(function(s) { s.style.display = 'none'; });
+    document.getElementById('step-' + stepNum).style.display = 'block';
+  };
+
+  window.finalizeReview = function() {
+    if (confirm('Lock this month and roll forward budgets? This will write a permanent snapshot to your sheets.')) {
+      var monthStr = window.GLOBAL_STATE.currentMonth;
+      var notes = document.getElementById('rev-notes').value.trim();
+      
+      var payload = {
+        month: monthStr,
+        review_date: new Date().toISOString().substring(0, 10),
+        total_income: reviewMetrics.totalBudgeted || 0,
+        total_actual_spending: reviewMetrics.totalActualSpending || 0,
+        total_committed: reviewMetrics.totalCommitted || 0,
+        total_savings: 0, // customized mappings if needed
+        total_debt_payments: 0,
+        closing_balance: reviewMetrics.closing_balance || 0,
+        overspending_categories: '',
+        missing_items_resolved: reviewMetrics.unresolvedBillsCount === 0 && reviewMetrics.unresolvedIncomeCount === 0,
+        notes: notes,
+        month_status: 'Reviewed'
+      };
+      
+      window.callServer('closeMonthEnd', [payload], function() {
+        window.showToast('Month finalized and budgets rolled forward.', 'success');
+        window.location.hash = '#dashboard';
+      }, function(err) {
+        window.showToast('Error closing month: ' + err, 'error');
+      });
+    }
+  };
+</script>

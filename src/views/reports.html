@@ -1,0 +1,144 @@
+<!-- src/views/reports.html - Comparison reports and category breakdowns -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Financial Reports</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Compare monthly performance and view category spending charts.</p>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <label for="rep-compare-month" style="font-size:0.85rem; font-weight:600; color:var(--text-muted);">Compare With:</label>
+    <select id="rep-compare-month" class="form-control" onchange="runComparison()" style="max-width:150px; padding:6px 12px;"></select>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Side: Table Comparison -->
+  <div class="card" style="grid-column: span 2;">
+    <h2 style="font-weight:700; margin-bottom:20px;">Month-on-Month Performance</h2>
+    
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Financial Metric</th>
+            <th id="th-prev-month">Previous Month</th>
+            <th id="th-curr-month">Current Month</th>
+            <th>Numeric Difference</th>
+            <th>Percentage Change</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-table-body">
+          <!-- Injected dynamically -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  var historicalReviews = [];
+
+  window.initReportsView = function() {
+    // Fetch month-end reviews to get prior closed months
+    window.callServer('readRecords', ['Month-End Reviews'], function(reviews) {
+      historicalReviews = reviews;
+      
+      // Populate select selector with prior months where reviews exist
+      var sel = document.getElementById('rep-compare-month');
+      sel.innerHTML = '';
+      
+      // Add default "Previous Month" (immediate offset)
+      var curr = window.GLOBAL_STATE.currentMonth;
+      var parts = curr.split('-');
+      var prevDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 2, 1);
+      var prevMonthStr = prevDate.toISOString().substring(0, 7);
+      
+      var optDefault = document.createElement('option');
+      optDefault.value = prevMonthStr;
+      optDefault.textContent = 'Previous Month (' + prevMonthStr + ')';
+      sel.appendChild(optDefault);
+      
+      // Add others
+      reviews.forEach(function(r) {
+        if (r.month === curr || r.month === prevMonthStr) return;
+        var opt = document.createElement('option');
+        opt.value = r.month;
+        opt.textContent = r.month;
+        sel.appendChild(opt);
+      });
+      
+      runComparison();
+    });
+  };
+
+  window.runComparison = function() {
+    var currMonth = window.GLOBAL_STATE.currentMonth;
+    var compareMonth = document.getElementById('rep-compare-month').value;
+    
+    document.getElementById('th-curr-month').textContent = currMonth;
+    document.getElementById('th-prev-month').textContent = compareMonth;
+    
+    // Fetch metrics for both months
+    window.callServer('getDashboardData', [currMonth], function(currData) {
+      window.callServer('getDashboardData', [compareMonth], function(prevData) {
+        renderComparisonTable(currData, prevData);
+      });
+    });
+  };
+
+  function renderComparisonTable(curr, prev) {
+    var tbody = document.getElementById('comparison-table-body');
+    tbody.innerHTML = '';
+    
+    // Define comparison rows
+    var rows = [
+      { label: 'Expected Income', currVal: curr.incomeExpected, prevVal: prev.incomeExpected, higherIsGood: true },
+      { label: 'Received Income', currVal: curr.incomeReceived, prevVal: prev.incomeReceived, higherIsGood: true },
+      { label: 'Fixed Bills Paid/Committed', currVal: curr.upcomingBills + (curr.totalAlreadyPaid - curr.groceryActual - curr.savingsPaid - curr.debtPaid), prevVal: prev.upcomingBills + (prev.totalAlreadyPaid - prev.groceryActual - prev.savingsPaid - prev.debtPaid), higherIsGood: false },
+      { label: 'Grocery Purchases', currVal: curr.groceryActual, prevVal: prev.groceryActual, higherIsGood: false },
+      { label: 'Personal Spending', currVal: curr.personalAlice + curr.personalBob, prevVal: prev.personalAlice + prev.personalBob, higherIsGood: false },
+      { label: 'Shared Spending', currVal: curr.sharedSpendingTotal, prevVal: prev.sharedSpendingTotal, higherIsGood: false },
+      { label: 'Savings Contributions', currVal: curr.savingsPaid, prevVal: prev.savingsPaid, higherIsGood: true },
+      { label: 'Debt Payments Paid', currVal: curr.debtPaid, prevVal: prev.debtPaid, higherIsGood: true },
+      { label: 'Total Actual Spending', currVal: curr.totalAlreadyPaid, prevVal: prev.totalAlreadyPaid, higherIsGood: false },
+      { label: 'Remaining Monthly Remainder', currVal: curr.remainingMonthlyBalance, prevVal: prev.remainingMonthlyBalance, higherIsGood: true }
+    ];
+    
+    rows.forEach(function(row) {
+      var diff = row.currVal - row.prevVal;
+      
+      // Handle division by zero safely
+      var pct = 0;
+      if (row.prevVal !== 0) {
+        pct = (diff / row.prevVal) * 100;
+      } else if (diff !== 0) {
+        pct = 100; // Infinity placeholder
+      }
+      
+      var diffText = formatGBP(Math.abs(diff));
+      var diffColor = 'var(--text-primary)';
+      var arrow = '';
+      
+      if (diff > 0.01) {
+        arrow = '▲';
+        diffColor = row.higherIsGood ? 'var(--color-income)' : 'var(--color-bills)';
+      } else if (diff < -0.01) {
+        arrow = '▼';
+        diffColor = row.higherIsGood ? 'var(--color-bills)' : 'var(--color-income)';
+      } else {
+        diffText = '£0.00';
+      }
+      
+      var pctText = pct === 100 && row.prevVal === 0 ? 'New' : pct.toFixed(1) + '%';
+      
+      var tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${row.label}</strong></td>
+        <td>${formatGBP(row.prevVal)}</td>
+        <td>${formatGBP(row.currVal)}</td>
+        <td style="color:${diffColor}; font-weight:700;">${arrow} ${diffText}</td>
+        <td style="color:${diffColor}; font-weight:700;">${pctText}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+</script>

@@ -1,0 +1,412 @@
+<!-- src/views/expenses.html - Personal and shared expenses tracking -->
+<div class="header-section">
+  <div>
+    <h1 class="page-title">Expenses Tracking</h1>
+    <p style="color: var(--text-muted); margin-top: 4px;">Track day-to-day spending, personal, and shared household purchases.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table" id="expenses-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Amount</th>
+          <th>Paid By</th>
+          <th>Responsibility</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="expenses-table-body">
+        <!-- Injected dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Dialog -->
+<dialog id="expense-dialog" closedby="any" aria-labelledby="exp-dialog-title">
+  <form id="expense-form" onsubmit="saveExpenseRecord(event)">
+    <div class="dialog-header">
+      <h2 id="exp-dialog-title" class="dialog-title">Add Expense</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeExpenseModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    
+    <div class="dialog-body" style="max-height: 65vh; overflow-y: auto;">
+      <input type="hidden" id="exp-id">
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-date">Date</label>
+          <input type="date" id="exp-date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="exp-description">Description</label>
+          <input type="text" id="exp-description" class="form-control" placeholder="e.g. Cinema, Weekly Shop" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-category">Category</label>
+          <select id="exp-category" class="form-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="exp-amount">Amount (£)</label>
+          <input type="number" id="exp-amount" class="form-control" min="0" step="0.01" oninput="calculateExpenseShares()" required>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-responsibility">Responsibility</label>
+          <select id="exp-responsibility" class="form-control" onchange="handleExpenseResponsibilityChange()" required>
+            <option value="Shared">Shared Household</option>
+            <option value="Personal: Member 1">Personal: Alice</option>
+            <option value="Personal: Member 2">Personal: Bob</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-split-method">Split Method</label>
+          <select id="exp-split-method" class="form-control" onchange="handleExpenseSplitMethodChange()" required>
+            <option value="50/50">50/50 Split</option>
+            <option value="Paid entirely by one member">Paid entirely by one member</option>
+            <option value="Custom amount">Custom Amount</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="exp-custom-splits-row" class="form-row" style="display: none;">
+        <div class="form-group">
+          <label for="exp-alice-share">Alice Share (£)</label>
+          <input type="number" id="exp-alice-share" class="form-control" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label for="exp-bob-share">Bob Share (£)</label>
+          <input type="number" id="exp-bob-share" class="form-control" min="0" step="0.01">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-paid-by">Paid By</label>
+          <select id="exp-paid-by" class="form-control" required>
+            <option value="mem_alice">Alice</option>
+            <option value="mem_bob">Bob</option>
+            <option value="mem_shared">Shared Account</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-account">Payment Account</label>
+          <select id="exp-account" class="form-control" required></select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-payment-method">Payment Method</label>
+          <select id="exp-payment-method" class="form-control" required>
+            <option value="Card">Card</option>
+            <option value="Bank transfer">Bank transfer</option>
+            <option value="Cash">Cash</option>
+            <option value="Direct debit">Direct debit</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-status">Status</label>
+          <select id="exp-status" class="form-control" required>
+            <option value="Paid">Paid</option>
+            <option value="Committed">Committed</option>
+            <option value="Planned">Planned</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="exp-essential">Spending Type</label>
+          <select id="exp-essential" class="form-control" required>
+            <option value="true">Essential Needs</option>
+            <option value="false">Optional/Leisure</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-receipt">Receipt URL (Optional)</label>
+          <input type="text" id="exp-receipt" class="form-control" placeholder="https://link-to-receipt">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="exp-notes">Notes</label>
+        <textarea id="exp-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeExpenseModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Expense</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    document.querySelectorAll('dialog').forEach(function(dlg) {
+      dlg.addEventListener('click', function(e) {
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) {
+          dlg.close();
+        }
+      });
+    });
+  }
+
+  var expenseRecords = [];
+
+  window.initExpensesView = function() {
+    var catSelect = document.getElementById('exp-category');
+    var accSelect = document.getElementById('exp-account');
+    
+    catSelect.innerHTML = '';
+    window.GLOBAL_STATE.categories.forEach(function(c) {
+      if (c.group === 'Expenses') {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = c.name;
+        catSelect.appendChild(opt);
+      }
+    });
+    
+    accSelect.innerHTML = '';
+    window.GLOBAL_STATE.accounts.forEach(function(a) {
+      var opt = document.createElement('option');
+      opt.value = a.account_id;
+      opt.textContent = a.account_name;
+      accSelect.appendChild(opt);
+    });
+    
+    loadExpensesTable();
+  };
+
+  function loadExpensesTable() {
+    window.callServer('readRecords', ['Expenses'], function(data) {
+      expenseRecords = data;
+      var body = document.getElementById('expenses-table-body');
+      body.innerHTML = '';
+      
+      var filtered = data.filter(function(r) {
+        var mStr = r.date ? r.date.substring(0, 7) : '';
+        return mStr === window.GLOBAL_STATE.currentMonth;
+      });
+      
+      if (filtered.length === 0) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No expenses recorded for this month.</td></tr>';
+        return;
+      }
+      
+      filtered.sort(function(a, b) { return b.date.localeCompare(a.date); }); // Newest first
+      
+      filtered.forEach(function(r) {
+        var tr = document.createElement('tr');
+        
+        var paidBy = window.GLOBAL_STATE.members.find(function(m) { return m.member_id === r.paid_by; });
+        var paidByName = paidBy ? paidBy.name : 'Unknown';
+        
+        var badgeClass = 'badge badge-muted';
+        if (r.status === 'Paid') badgeClass = 'badge badge-income';
+        else if (r.status === 'Committed') badgeClass = 'badge badge-expenses';
+        else if (r.status === 'Planned') badgeClass = 'badge badge-alert';
+        
+        var respLabel = r.responsibility_type;
+        if (r.responsibility_type === 'Shared') {
+          respLabel = '<span class="badge badge-income">Shared</span>';
+        } else if (r.responsibility_type.indexOf('Member 1') !== -1) {
+          respLabel = '<span class="badge badge-expenses">Alice</span>';
+        } else {
+          respLabel = '<span class="badge badge-savings">Bob</span>';
+        }
+        
+        tr.innerHTML = `
+          <td>${formatDisplayDate(r.date)}</td>
+          <td><strong>${r.description}</strong>${r.essential === true || r.essential === 'TRUE' || r.essential === 1 ? ' <span class="badge badge-alert" style="font-size:0.55rem; padding: 2px 4px;">ESSENTIAL</span>' : ''}</td>
+          <td>${r.category}</td>
+          <td>${formatGBP(r.amount)}</td>
+          <td>${paidByName}</td>
+          <td>${respLabel}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td style="text-align: right;">
+            <button class="btn btn-secondary" onclick="editExpense('${r.expense_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Edit</button>
+            <button class="btn btn-danger" onclick="deleteExpense('${r.expense_id}')" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  window.openExpenseModal = function() {
+    document.getElementById('expense-form').reset();
+    document.getElementById('exp-id').value = '';
+    document.getElementById('exp-date').value = new Date().toISOString().substring(0, 10);
+    handleExpenseResponsibilityChange();
+    document.getElementById('expense-dialog').showModal();
+  };
+
+  window.closeExpenseModal = function() {
+    document.getElementById('expense-dialog').close();
+  };
+
+  window.handleExpenseResponsibilityChange = function() {
+    var resp = document.getElementById('exp-responsibility').value;
+    var paidBy = document.getElementById('exp-paid-by');
+    var splitSelect = document.getElementById('exp-split-method');
+    
+    if (resp.indexOf('Personal') !== -1) {
+      splitSelect.value = 'Paid entirely by one member';
+      splitSelect.disabled = true;
+      
+      if (resp.indexOf('Member 1') !== -1) {
+        paidBy.value = 'mem_alice';
+      } else {
+        paidBy.value = 'mem_bob';
+      }
+    } else {
+      splitSelect.disabled = false;
+      splitSelect.value = '50/50';
+      paidBy.value = 'mem_alice';
+    }
+    
+    handleExpenseSplitMethodChange();
+  };
+
+  window.handleExpenseSplitMethodChange = function() {
+    var split = document.getElementById('exp-split-method').value;
+    var splitsRow = document.getElementById('exp-custom-splits-row');
+    
+    if (split === 'Custom amount') {
+      splitsRow.style.display = 'grid';
+    } else {
+      splitsRow.style.display = 'none';
+    }
+    
+    calculateExpenseShares();
+  };
+
+  window.calculateExpenseShares = function() {
+    var amt = parseFloat(document.getElementById('exp-amount').value || 0);
+    var split = document.getElementById('exp-split-method').value;
+    var aliceShare = document.getElementById('exp-alice-share');
+    var bobShare = document.getElementById('exp-bob-share');
+    var resp = document.getElementById('exp-responsibility').value;
+    
+    if (resp.indexOf('Personal: Member 1') !== -1) {
+      aliceShare.value = amt.toFixed(2);
+      bobShare.value = '0.00';
+    } else if (resp.indexOf('Personal: Member 2') !== -1) {
+      aliceShare.value = '0.00';
+      bobShare.value = amt.toFixed(2);
+    } else if (split === '50/50') {
+      var half = (amt / 2).toFixed(2);
+      aliceShare.value = half;
+      bobShare.value = half;
+    } else if (split === 'Paid entirely by one member') {
+      var paidBy = document.getElementById('exp-paid-by').value;
+      if (paidBy === 'mem_alice') {
+        aliceShare.value = amt.toFixed(2);
+        bobShare.value = '0.00';
+      } else {
+        aliceShare.value = '0.00';
+        bobShare.value = amt.toFixed(2);
+      }
+    }
+  };
+
+  window.editExpense = function(id) {
+    var rec = expenseRecords.find(function(r) { return r.expense_id === id; });
+    if (!rec) return;
+    
+    document.getElementById('exp-id').value = rec.expense_id;
+    document.getElementById('exp-date').value = rec.date;
+    document.getElementById('exp-description').value = rec.description;
+    document.getElementById('exp-category').value = rec.category;
+    document.getElementById('exp-amount').value = rec.amount;
+    document.getElementById('exp-responsibility').value = rec.responsibility_type;
+    document.getElementById('exp-split-method').value = rec.split_method;
+    document.getElementById('exp-paid-by').value = rec.paid_by;
+    document.getElementById('exp-payment-method').value = rec.payment_method;
+    document.getElementById('exp-account').value = rec.account;
+    document.getElementById('exp-status').value = rec.status;
+    document.getElementById('exp-essential').value = (rec.essential === true || rec.essential === 'TRUE' || rec.essential === 1) ? 'true' : 'false';
+    document.getElementById('exp-receipt').value = rec.receipt_url || '';
+    document.getElementById('exp-notes').value = rec.notes || '';
+    
+    handleExpenseSplitMethodChange();
+    
+    document.getElementById('exp-alice-share').value = rec.member_1_share;
+    document.getElementById('exp-bob-share').value = rec.member_2_share;
+    
+    document.getElementById('expense-dialog').showModal();
+  };
+
+  window.saveExpenseRecord = function(e) {
+    e.preventDefault();
+    if (!validateForm('expense-form')) return;
+    
+    var amt = parseFloat(document.getElementById('exp-amount').value);
+    var aliceShare = parseFloat(document.getElementById('exp-alice-share').value || 0);
+    var bobShare = parseFloat(document.getElementById('exp-bob-share').value || 0);
+    
+    if (Math.abs((aliceShare + bobShare) - amt) > 0.02) {
+      alert('Split shares do not equal total expense amount');
+      return;
+    }
+    
+    var id = document.getElementById('exp-id').value;
+    var payload = {
+      date: document.getElementById('exp-date').value,
+      description: document.getElementById('exp-description').value,
+      category: document.getElementById('exp-category').value,
+      amount: amt,
+      responsibility_type: document.getElementById('exp-responsibility').value,
+      split_method: document.getElementById('exp-split-method').value,
+      member_1_share: aliceShare,
+      member_2_share: bobShare,
+      paid_by: document.getElementById('exp-paid-by').value,
+      payment_method: document.getElementById('exp-payment-method').value,
+      account: document.getElementById('exp-account').value,
+      status: document.getElementById('exp-status').value,
+      essential: document.getElementById('exp-essential').value === 'true',
+      receipt_url: document.getElementById('exp-receipt').value.trim(),
+      notes: document.getElementById('exp-notes').value
+    };
+    
+    if (id) {
+      window.callServer('updateRecord', ['Expenses', id, payload], function() {
+        window.showToast('Expense updated successfully.', 'success');
+        closeExpenseModal();
+        loadExpensesTable();
+      });
+    } else {
+      window.callServer('createRecord', ['Expenses', payload], function() {
+        window.showToast('Expense created successfully.', 'success');
+        closeExpenseModal();
+        loadExpensesTable();
+      });
+    }
+  };
+
+  window.deleteExpense = function(id) {
+    if (confirm('Delete this expense?')) {
+      window.callServer('deleteRecord', ['Expenses', id], function() {
+        window.showToast('Expense deleted successfully.', 'success');
+        loadExpensesTable();
+      });
+    }
+  };
+</script>
