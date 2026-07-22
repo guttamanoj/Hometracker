@@ -33,13 +33,19 @@ export default async function handler(req, res) {
     try {
       data = JSON.parse(text);
     } catch (e) {
-      // Clean HTML tags from Google error response
-      let cleanText = text.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
-      if (cleanText.length > 200) cleanText = cleanText.substring(0, 200) + '...';
-      data = { 
-        success: false, 
-        error: 'Google Apps Script configuration error: ' + (cleanText || 'Received HTML response instead of JSON.') 
-      };
+      if (text.includes('Page Not Found') || response.status === 404) {
+        data = {
+          success: false,
+          error: 'Invalid APPS_SCRIPT_URL: Google returned 404 Page Not Found. Please copy the exact Web App URL from Apps Script (Deploy > Test deployments / Manage deployments).'
+        };
+      } else {
+        let cleanText = text.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+        if (cleanText.length > 150) cleanText = cleanText.substring(0, 150) + '...';
+        data = { 
+          success: false, 
+          error: 'Google Apps Script configuration error: ' + (cleanText || 'Received HTML response instead of JSON.') 
+        };
+      }
     }
     return res.status(200).json(data);
   } catch (error) {
